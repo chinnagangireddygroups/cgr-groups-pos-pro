@@ -10,6 +10,15 @@ interface Props {
 
 type PeriodMode = "DAY" | "MONTH" | "YEAR" | "ALL";
 
+function resolveBranch(order: any): string {
+  const direct = String(order?.branchCode || order?.branch_code || "").trim();
+  if (direct) return direct;
+  const inv = String(order?.invoiceNumber || order?.invoice_number || "").trim().toUpperCase();
+  const match = inv.match(/^(CGR-[A-Z0-9]+)/);
+  if (match) return match[1];
+  return "CGR-TPT";
+}
+
 function safeNum(v: unknown): number {
   const n = Number(v);
   return Number.isFinite(n) ? n : 0;
@@ -45,8 +54,8 @@ export function ReportsView({ orders, expenses, tallyReports, branches = [] }: P
 
   const branchCodes = useMemo(() => {
     const s = new Set<string>(branches.map((b) => b.code));
-    orders.forEach((o) => {
-      if (o.branchCode) s.add(o.branchCode);
+    orders.forEach((o) => { const bCode = resolveBranch(o);
+      if (bCode) s.add(bCode);
     });
     expenses.forEach((e) => {
       if (e.branchCode) s.add(e.branchCode);
@@ -64,7 +73,7 @@ export function ReportsView({ orders, expenses, tallyReports, branches = [] }: P
 
     return {
       scopedOrders: orders.filter(
-        (o) => (branchFilter === "ALL" || o.branchCode === branchFilter) && matchDate(o.createdAt)
+        (o) => (branchFilter === "ALL" || resolveBranch(o) === branchFilter) && matchDate(o.createdAt)
       ),
       scopedExpenses: expenses.filter(
         (e) => (branchFilter === "ALL" || e.branchCode === branchFilter) && matchDate(e.createdAt)

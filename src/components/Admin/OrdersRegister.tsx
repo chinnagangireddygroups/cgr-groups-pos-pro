@@ -10,13 +10,28 @@ interface Props {
 
 type PeriodMode = "DAY" | "MONTH" | "YEAR" | "ALL";
 
+function resolveBranch(order: any): string {
+  const direct = String(order?.branchCode || order?.branch_code || "").trim();
+  if (direct) return direct;
+  const inv = String(order?.invoiceNumber || order?.invoice_number || "").trim().toUpperCase();
+  const match = inv.match(/^(CGR-[A-Z0-9]+)/);
+  if (match) return match[1];
+  return "CGR-TPT";
+}
+
+function resolveInvoice(order: any, idx: number): string {
+  const inv = String(order?.invoiceNumber || order?.invoice_number || "").trim();
+  if (inv && inv.toLowerCase() !== "undefined" && inv.toLowerCase() !== "null") return inv;
+  return `BILL-${idx + 1}`;
+}
+
 export function OrdersRegister({ orders, branches = [], onReprint, onDeleteOrder }: Props) {
   const now = new Date();
   const defaultDay = now.toISOString().slice(0, 10);
   const defaultMonth = now.toISOString().slice(0, 7);
   const defaultYear = now.toISOString().slice(0, 4);
 
-  const [period, setPeriod] = useState<PeriodMode>("DAY");
+  const [period, setPeriod] = useState<PeriodMode>("ALL");
   const [dayValue, setDayValue] = useState(defaultDay);
   const [monthValue, setMonthValue] = useState(defaultMonth);
   const [yearValue, setYearValue] = useState(defaultYear);
@@ -24,16 +39,22 @@ export function OrdersRegister({ orders, branches = [], onReprint, onDeleteOrder
   const [q, setQ] = useState("");
 
   const branchOptions = useMemo(() => {
-    const codes = new Set<string>(branches.map((b) => b.code));
-    orders.forEach((o) => codes.add(o.branchCode));
+    const codes = new Set<string>(branches.map((b) => b.code).filter(Boolean));
+    orders.forEach((o) => codes.add(resolveBranch(o)));
     return ["ALL", ...Array.from(codes)];
   }, [branches, orders]);
 
   const filtered = useMemo(() => {
-    return [...orders]
+    return orders
+      .map((o, idx) => ({
+        order: o,
+        idx,
+        branch: resolveBranch(o),
+        invoice: resolveInvoice(o, idx)
+      }))
       .reverse()
-      .filter((o) => {
-        if (branchFilter !== "ALL" && o.branchCode !== branchFilter) return false;
+      .filter(({ order: o, branch, invoice }) => {
+        if (branchFilter !== "ALL" && branch !== branchFilter) return false;
         const iso = o.createdAt || "";
         if (period === "DAY" && !iso.startsWith(dayValue)) return false;
         if (period === "MONTH" && !iso.startsWith(monthValue)) return false;
@@ -42,15 +63,15 @@ export function OrdersRegister({ orders, branches = [], onReprint, onDeleteOrder
         if (!q.trim()) return true;
         const s = q.trim().toLowerCase();
         return (
-          o.invoiceNumber.toLowerCase().includes(s) ||
-          o.branchCode.toLowerCase().includes(s) ||
+          invoice.toLowerCase().includes(s) ||
+          branch.toLowerCase().includes(s) ||
           (o.cashierName || "").toLowerCase().includes(s)
         );
       });
   }, [orders, branchFilter, period, dayValue, monthValue, yearValue, q]);
 
   const totalAmount = useMemo(
-    () => filtered.reduce((sum, o) => sum + o.grandTotal, 0),
+    () => filtered.reduce((sum, entry) => sum + (Number(entry.order.grandTotal) || 0), 0),
     [filtered]
   );
 
@@ -157,14 +178,14 @@ export function OrdersRegister({ orders, branches = [], onReprint, onDeleteOrder
             </tr>
           </thead>
           <tbody>
-            {filtered.map((o) => (
-              <tr key={o.syncUuid} style={{ borderBottom: "1px solid #f1f5f9" }}>
-                <td className="font-mono-num" style={{ padding: "8px 6px", fontWeight: 600 }}>{o.invoiceNumber}</td>
-                <td className="font-mono-num" style={{ padding: "8px 6px" }}>{o.branchCode}</td>
+            {filtered.map(({ order: o, branch, invoice }) => (
+              <tr key={o.syncUuid || invoice} style={{ borderBottom: "1px solid #f1f5f9" }}>
+                <td className="font-mono-num" style={{ padding: "8px 6px", fontWeight: 600 }}>{invoice}</td>
+                <td className="font-mono-num" style={{ padding: "8px 6px" }}>{branch}</td>
                 <td className="font-mono-num" style={{ padding: "8px 6px", color: "#475569" }}>{(o.createdAt || "").slice(0, 10)}</td>
-                <td style={{ padding: "8px 6px" }}>{o.orderType}</td>
-                <td style={{ padding: "8px 6px" }}>{o.paymentMode}</td>
-                <td className="font-mono-num" style={{ padding: "8px 6px", fontWeight: 700 }}>₹{o.grandTotal.toFixed(2)}</td>
+                <td style={{ padding: "8px 6px" }}>{o.orderType || "DINE_IN"}</td>
+                <td style={{ padding: "8px 6px" }}>{o.paymentMode || "CASH"}</td>
+                <td className="font-mono-num" style={{ padding: "8px 6px", fontWeight: 700 }}>₹{(Number(o.grandTotal) || 0).toFixed(2)}</td>
                 <td style={{ padding: "8px 6px" }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                     <button type="button" onClick={() => onReprint(o)} className="pos-btn pos-btn-outline" style={{ padding: "4px 9px" }}>
