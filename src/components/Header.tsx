@@ -79,7 +79,7 @@ export function Header({
 
       <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
         <span
-          className="font-mono-num"
+          className="font-mono-num" style={typeof window !== "undefined" && window.location.hostname.endsWith("github.io") ? { backgroundColor: "rgba(16, 185, 129, 0.16)", borderColor: "rgba(16, 185, 129, 0.45)", color: "#4ade80" } : undefined}
           style={{
             fontSize: 11.5,
             fontWeight: 600,
