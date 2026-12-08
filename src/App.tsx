@@ -272,7 +272,7 @@ export function App() {
                   staff: Array.isArray(repoData.staff) && repoData.staff.length ? repoData.staff : prev.staff,
                   orders: Array.isArray(repoData.orders) && repoData.orders.length ? repoData.orders : prev.orders,
                   expenses: Array.isArray(repoData.expenses) ? repoData.expenses : prev.expenses,
-                  tallies: Array.isArray(repoData.tallies) ? repoData.tallies : prev.tallies,
+                  tallies: Array.isArray((repoData as any).tallies) ? (repoData as any).tallies : (prev as any).tallies,
                   maintenanceLogs: Array.isArray(repoData.maintenanceLogs) ? repoData.maintenanceLogs : prev.maintenanceLogs,
                 };
                 saveLocalSnapshot(merged);
