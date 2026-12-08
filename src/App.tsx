@@ -265,11 +265,15 @@ export function App() {
               setStore((prev) => {
                 const merged = {
                   ...prev,
-                  ...repoData,
+                  ...(repoData.brandName ? { brandName: repoData.brandName } : {}),
+                  ...(repoData.adminPin ? { adminPin: repoData.adminPin } : {}),
                   menuItems: Array.isArray(repoData.menuItems) && repoData.menuItems.length ? repoData.menuItems : prev.menuItems,
                   branches: Array.isArray(repoData.branches) && repoData.branches.length ? repoData.branches : prev.branches,
                   staff: Array.isArray(repoData.staff) && repoData.staff.length ? repoData.staff : prev.staff,
                   orders: Array.isArray(repoData.orders) && repoData.orders.length ? repoData.orders : prev.orders,
+                  expenses: Array.isArray(repoData.expenses) ? repoData.expenses : prev.expenses,
+                  tallies: Array.isArray(repoData.tallies) ? repoData.tallies : prev.tallies,
+                  maintenanceLogs: Array.isArray(repoData.maintenanceLogs) ? repoData.maintenanceLogs : prev.maintenanceLogs,
                 };
                 saveLocalSnapshot(merged);
                 return merged;
