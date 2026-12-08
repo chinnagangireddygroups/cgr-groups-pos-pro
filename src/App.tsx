@@ -45,6 +45,19 @@ async function loadRepoSnapshotJson() {
     return null;
   }
 }
+function normalizeMenuPrices(items: any[]): any[] {
+  if (!Array.isArray(items)) return [];
+  return items.map((item) => {
+    const rawPrice = typeof item?.price === "number" ? item.price : Number(item?.price);
+    const safePrice = Number.isFinite(rawPrice) ? rawPrice : 0;
+    return {
+      ...item,
+      price: safePrice,
+      veg: typeof item?.veg === "boolean" ? item.veg : true,
+      branches: Array.isArray(item?.branches) ? item.branches : ["CGR-TPT"],
+    };
+  });
+}
 export function App() {
   const [store, setStore] = useState<StoreSnapshot>(() => loadLocalSnapshot());
   const storeRef = useRef<StoreSnapshot>(store);
@@ -267,7 +280,7 @@ export function App() {
                   ...prev,
                   ...(repoData.brandName ? { brandName: repoData.brandName } : {}),
                   ...(repoData.adminPin ? { adminPin: repoData.adminPin } : {}),
-                  menuItems: Array.isArray(repoData.menuItems) && repoData.menuItems.length ? repoData.menuItems : prev.menuItems,
+                  menuItems: Array.isArray(repoData.menuItems) && repoData.menuItems.length ? normalizeMenuPrices(repoData.menuItems) : normalizeMenuPrices(prev.menuItems),
                   branches: Array.isArray(repoData.branches) && repoData.branches.length ? repoData.branches : prev.branches,
                   staff: Array.isArray(repoData.staff) && repoData.staff.length ? repoData.staff : prev.staff,
                   orders: Array.isArray(repoData.orders) && repoData.orders.length ? repoData.orders : prev.orders,
