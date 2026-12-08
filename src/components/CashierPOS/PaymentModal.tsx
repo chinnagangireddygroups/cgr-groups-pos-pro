@@ -153,7 +153,11 @@ export function PaymentModal({
     >
       <div className="pos-card" style={{ width: "100%", maxWidth: 480, padding: 22 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
-          <span style={{ fontSize: 11, fontWeight: 700, color: "#64748b", letterSpacing: 0.8 }}>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 11, fontWeight: 700, color: "#64748b", letterSpacing: 0.8 }}>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#c2410c" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <rect x="2" y="5" width="20" height="14" rx="2.5" />
+              <line x1="2" y1="10" x2="22" y2="10" />
+            </svg>
             SETTLE INVOICE (ROUNDED)
           </span>
           <span className="font-mono-num" style={{ fontSize: 11.5, fontWeight: 700, color: "#52525b" }}>
