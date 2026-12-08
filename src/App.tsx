@@ -142,6 +142,7 @@ export function App() {
     let active = true;
 
     async function checkServer() {
+      if (typeof window !== 'undefined' && window.location.hostname.endsWith('github.io')) return;
       try {
         const res = await fetch(apiUrl("/api/health"), { signal: AbortSignal.timeout(2000) });
         if (!res.ok) throw new Error("offline");
