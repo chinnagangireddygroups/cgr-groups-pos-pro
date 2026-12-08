@@ -99,6 +99,23 @@ export function Header({
         <button onClick={onExport} className="pos-btn pos-btn-outline" style={{ padding: "7px 11px", fontSize: 12 }}>
           Export JSON
         </button>
+            <button
+              type="button"
+              onClick={async () => {
+                const getSnap = (window as any).__CGR_GET_STORE__;
+                const pushFn = (window as any).__CGR_PUSH_ALL_DEVICES__;
+                const snap = typeof getSnap === "function" ? getSnap() : null;
+                if (typeof pushFn === "function" && snap) {
+                  const ok = await pushFn(snap);
+                  alert(ok ? "Updated menu, bills, branches, PINs & expenses across all devices!" : "Could not reach Google Drive sync endpoint.");
+                } else {
+                  alert("Sync bridge is not ready yet. Please refresh the page.");
+                }
+              }}
+              className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition"
+            >
+              Update All Devices
+            </button>
 
         <label className="pos-btn pos-btn-outline" style={{ padding: "7px 11px", fontSize: 12 }}>
           Import

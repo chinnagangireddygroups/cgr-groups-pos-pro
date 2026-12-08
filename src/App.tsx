@@ -1,5 +1,6 @@
 import { getCloudSyncUrl, setCloudSyncUrl, pullCloudSnapshot, pushCloudSnapshot } from "./services/cloudSync";
-if (typeof window !== "undefined") { setCloudSyncUrl(getCloudSyncUrl()); }
+if (typeof window !== "undefined") {
+  setCloudSyncUrl(getCloudSyncUrl()); }
 import React, { useEffect, useRef, useState } from "react";
 import { AdminDashboard } from "./components/Admin/AdminDashboard";
 import { CashierView } from "./components/CashierPOS/CashierView";
@@ -99,6 +100,7 @@ function normalizeMenuPrices(items: any[]): any[] {
 }
 export function App() {
   const [store, setStore] = useState<StoreSnapshot>(() => loadLocalSnapshot());
+  if (typeof window !== "undefined") { (window as any).__CGR_GET_STORE__ = () => store; }
   const storeRef = useRef<StoreSnapshot>(store);
   storeRef.current = store;
 
