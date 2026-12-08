@@ -66,6 +66,43 @@ async function loadRepoSnapshotJson() {
   }
   return null;
 }
+function mergeRemoteIntoLocal(prev: any, remote: any): any {
+  if (!remote || typeof remote !== "object") return prev;
+
+  const orderMap = new Map<string, any>();
+  for (const o of Array.isArray(prev?.orders) ? prev.orders : []) {
+    const key = String(o?.syncUuid || o?.invoiceNumber || o?.id || "").trim();
+    if (key) orderMap.set(key, o);
+  }
+  for (const o of Array.isArray(remote?.orders) ? remote.orders : []) {
+    const key = String(o?.syncUuid || o?.invoiceNumber || o?.id || "").trim();
+    if (key) {
+      const existing = orderMap.get(key);
+      orderMap.set(key, existing ? { ...existing, ...o } : o);
+    }
+  }
+
+  const nextMenuRaw =
+    Array.isArray(remote?.menuItems)
+      ? remote.menuItems
+      : Array.isArray(prev?.menuItems)
+      ? prev.menuItems
+      : [];
+
+  return {
+    ...prev,
+    ...(remote.brandName ? { brandName: remote.brandName } : {}),
+    ...(remote.adminPin ? { adminPin: String(remote.adminPin) } : {}),
+    menuItems: normalizeMenuPrices(nextMenuRaw),
+    branches: Array.isArray(remote.branches) && remote.branches.length > 0 ? remote.branches : prev.branches,
+    staff: Array.isArray(remote.staff) && remote.staff.length > 0 ? remote.staff : prev.staff,
+    orders: Array.from(orderMap.values()),
+    expenses: Array.isArray(remote.expenses) ? remote.expenses : prev.expenses,
+    tallies: Array.isArray(remote.tallies) ? remote.tallies : prev.tallies,
+    maintenanceLogs: Array.isArray(remote.maintenanceLogs) ? remote.maintenanceLogs : prev.maintenanceLogs,
+  };
+}
+
 function normalizeMenuPrices(items: any[]): any[] {
   if (!Array.isArray(items)) return [];
   return items.map((item) => {
@@ -196,23 +233,31 @@ export function App() {
           setOnline(false);
           if (!initialSyncDone.current) {
             initialSyncDone.current = true;
+            if (getCloudSyncUrl()) {
+              const cloudData = await pullCloudSnapshot();
+              const hasCloudState =
+                cloudData &&
+                typeof cloudData === "object" &&
+                (Array.isArray(cloudData.menuItems) ||
+                  Array.isArray(cloudData.orders) ||
+                  Array.isArray(cloudData.branches) ||
+                  Boolean(cloudData.updatedAt));
+              if (hasCloudState && active) {
+                setOnline(true);
+                setStore((prev) => {
+                  const merged = mergeRemoteIntoLocal(prev, cloudData);
+                  saveLocalSnapshot(merged);
+                  return merged;
+                });
+                return;
+              }
+            }
             const repoData = await loadRepoSnapshotJson();
             if (repoData && active) {
               setStore((prev) => {
-                const merged = {
-                  ...prev,
-                  ...(repoData.brandName ? { brandName: repoData.brandName } : {}),
-                  ...(repoData.adminPin ? { adminPin: repoData.adminPin } : {}),
-                  menuItems: Array.isArray(repoData.menuItems) && repoData.menuItems.length ? normalizeMenuPrices(repoData.menuItems) : normalizeMenuPrices(prev.menuItems),
-                  branches: Array.isArray(repoData.branches) && repoData.branches.length ? repoData.branches : prev.branches,
-                  staff: Array.isArray(repoData.staff) && repoData.staff.length ? repoData.staff : prev.staff,
-                  orders: Array.isArray(repoData.orders) && repoData.orders.length ? repoData.orders : prev.orders,
-                  expenses: Array.isArray(repoData.expenses) ? repoData.expenses : prev.expenses,
-                  tallies: Array.isArray((repoData as any).tallies) ? (repoData as any).tallies : (prev as any).tallies,
-                  maintenanceLogs: Array.isArray(repoData.maintenanceLogs) ? repoData.maintenanceLogs : prev.maintenanceLogs,
-                };
-                const normalizedMerged = { ...merged, menuItems: normalizeMenuPrices(merged.menuItems || []) }; saveLocalSnapshot(normalizedMerged);
-                return normalizedMerged;
+                const merged = mergeRemoteIntoLocal(prev, repoData);
+                saveLocalSnapshot(merged);
+                return merged;
               });
             }
           }

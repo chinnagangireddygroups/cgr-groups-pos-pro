@@ -116,6 +116,7 @@ export function Header({
 
 function UpdateAllDevicesButton() {
   const [syncing, setSyncing] = useState(false);
+  const [justUpdated, setJustUpdated] = useState(false);
 
   const handleClick = async () => {
     if (syncing) return;
@@ -128,9 +129,16 @@ function UpdateAllDevicesButton() {
     }
 
     setSyncing(true);
+    setJustUpdated(false);
     try {
       const ok = await pushFn(snap);
-      alert(ok ? "Updated menu, bills, branches, PINs & expenses across all devices!" : "Could not reach Google Drive sync endpoint.");
+      if (ok) {
+        setJustUpdated(true);
+        setTimeout(() => setJustUpdated(false), 2500);
+        alert("Updated menu, bills, branches, PINs & expenses across all devices!");
+      } else {
+        alert("Could not reach Google Drive sync endpoint.");
+      }
     } finally {
       setSyncing(false);
     }
@@ -141,9 +149,11 @@ function UpdateAllDevicesButton() {
       type="button"
       disabled={syncing}
       onClick={handleClick}
-      className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 text-white text-xs font-semibold transition"
+      title="Sync menu, bills, branches, staff PINs & expenses to all devices"
+      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] disabled:opacity-60 text-white text-xs font-semibold shadow-sm ring-1 ring-emerald-400/30 transition whitespace-nowrap shrink-0"
     >
-      {syncing ? "Updating..." : "Update All Devices"}
+      <span className={`inline-block w-2 h-2 rounded-full ${syncing ? "bg-amber-200 animate-ping" : "bg-emerald-200"}`} />
+      <span>{syncing ? "Updating..." : justUpdated ? "Synced" : "Update All Devices"}</span>
     </button>
   );
 }
