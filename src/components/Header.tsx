@@ -33,8 +33,9 @@ export function Header({
       ? { background: "rgba(56, 189, 248, 0.16)", color: "#7dd3fc", border: "1px solid rgba(56, 189, 248, 0.35)" }
       : { background: "rgba(251, 146, 60, 0.18)", color: "#fdba74", border: "1px solid rgba(251, 146, 60, 0.35)" };
 
-  const isHealthyMode = online || (typeof window !== "undefined" && window.location.hostname.endsWith("github.io"));
   const isGitHubPages = typeof window !== "undefined" && window.location.hostname.endsWith("github.io");
+  const isHealthyMode = online || isGitHubPages;
+
   return (
     <header className="pos-header">
       <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
@@ -111,5 +112,3 @@ export function Header({
     </header>
   );
 }
-
-

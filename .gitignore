@@ -4,3 +4,8 @@ android/.gradle/
 android/app/build/
 .env
 *.local
+dist/
+.env.*
+*.log
+.DS_Store
+Thumbs.db
