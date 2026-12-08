@@ -37,7 +37,7 @@ export function Header({
   const isHealthyMode = online || isGitHubPages;
 
   return (
-    <header className="pos-header">
+    <header className="pos-header cgr-luxury-accent">
       <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
         <span className="pos-brand-mark" style={{ width: 40, height: 40, fontSize: 13 }}>
           CGR

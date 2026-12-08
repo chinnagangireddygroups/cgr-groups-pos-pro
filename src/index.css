@@ -507,3 +507,12 @@ min-width: 0 !important;
 font-size: 12.5px !important;
 }
 }
+
+/* === CGR Groups Classic Luxury Accent === */
+.pos-header.cgr-luxury-accent {
+  border-bottom: 2px solid rgba(217, 167, 96, 0.45);
+}
+
+.pos-dish-card {
+  background: linear-gradient(180deg, #ffffff 0%, #fcfaf6 100%);
+}
