@@ -48,7 +48,7 @@ return path;
 const API_BASE = '';
 async function loadRepoSnapshotJson() {
   try {
-    const res = await fetch("./data.json", { cache: "no-store" });
+    const jsonUrl = new URL(`data.json?v=${Date.now()}`, window.location.href).toString(); const res = await fetch(jsonUrl, { cache: "no-store" });
     if (!res.ok) return null;
     const data = await res.json();
     if (!data || typeof data !== "object") return null;
