@@ -100,8 +100,14 @@ function normalizeMenuPrices(items: any[]): any[] {
 }
 export function App() {
   const [store, setStore] = useState<StoreSnapshot>(() => loadLocalSnapshot());
-  if (typeof window !== "undefined") { (window as any).__CGR_GET_STORE__ = () => store; }
-  if (typeof window !== "undefined") { }
+  if (typeof window !== "undefined") {
+    (window as any).__CGR_GET_STORE__ = () => store;
+    (window as any).__CGR_PUSH_ALL_DEVICES__ = async (snapshot: any) => {
+      const target = snapshot && typeof snapshot === "object" ? snapshot : store;
+      const saved = await pushCloudSnapshot(target, true);
+      return Boolean(saved);
+    };
+  }  if (typeof window !== "undefined") { }
   const storeRef = useRef<StoreSnapshot>(store);
   storeRef.current = store;
 
