@@ -34,6 +34,17 @@ return path;
 }
 
 const API_BASE = window.location.hostname.endsWith('github.io') ? 'https://courses-pro-lopez-indoor.trycloudflare.com' : '';
+async function loadRepoSnapshotJson() {
+  try {
+    const res = await fetch("./data.json", { cache: "no-store" });
+    if (!res.ok) return null;
+    const data = await res.json();
+    if (!data || typeof data !== "object") return null;
+    return data;
+  } catch {
+    return null;
+  }
+}
 export function App() {
   const [store, setStore] = useState<StoreSnapshot>(() => loadLocalSnapshot());
   const storeRef = useRef<StoreSnapshot>(store);
@@ -245,7 +256,27 @@ export function App() {
           });
         }
       } catch {
-        if (active) setOnline(false);
+        if (active) {
+          setOnline(false);
+          if (!initialSyncDone.current) {
+            initialSyncDone.current = true;
+            const repoData = await loadRepoSnapshotJson();
+            if (repoData) {
+              setStore((prev) => {
+                const merged = {
+                  ...prev,
+                  ...repoData,
+                  menuItems: Array.isArray(repoData.menuItems) && repoData.menuItems.length ? repoData.menuItems : prev.menuItems,
+                  branches: Array.isArray(repoData.branches) && repoData.branches.length ? repoData.branches : prev.branches,
+                  staff: Array.isArray(repoData.staff) && repoData.staff.length ? repoData.staff : prev.staff,
+                  orders: Array.isArray(repoData.orders) && repoData.orders.length ? repoData.orders : prev.orders,
+                };
+                saveLocalSnapshot(merged);
+                return merged;
+              });
+            }
+          }
+        }
       }
     }
 
