@@ -149,10 +149,37 @@ function UpdateAllDevicesButton() {
       type="button"
       disabled={syncing}
       onClick={handleClick}
-      title="Sync menu, bills, branches, staff PINs & expenses to all devices"
-      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] disabled:opacity-60 text-white text-xs font-semibold shadow-sm ring-1 ring-emerald-400/30 transition whitespace-nowrap shrink-0"
+      title="Sync menu, bills, branches, staff PINs & expenses across all devices"
+      style={{
+        backgroundColor: justUpdated ? "#14532d" : "#18181b",
+        color: justUpdated ? "#86efac" : "#f5d061",
+        border: justUpdated
+          ? "1px solid rgba(74, 222, 128, 0.45)"
+          : "1px solid rgba(245, 208, 97, 0.35)",
+        borderRadius: "8px",
+        padding: "6px 12px",
+        fontSize: "12px",
+        fontWeight: 600,
+        lineHeight: 1.2,
+        display: "inline-flex",
+        alignItems: "center",
+        gap: "7px",
+        cursor: syncing ? "wait" : "pointer",
+        whiteSpace: "nowrap",
+        flexShrink: 0,
+        opacity: syncing ? 0.7 : 1,
+      }}
     >
-      <span className={`inline-block w-2 h-2 rounded-full ${syncing ? "bg-amber-200 animate-ping" : "bg-emerald-200"}`} />
+      <span
+        style={{
+          width: "7px",
+          height: "7px",
+          borderRadius: "9999px",
+          backgroundColor: syncing ? "#fbbf24" : justUpdated ? "#4ade80" : "#f5d061",
+          display: "inline-block",
+          flexShrink: 0,
+        }}
+      />
       <span>{syncing ? "Updating..." : justUpdated ? "Synced" : "Update All Devices"}</span>
     </button>
   );
