@@ -20,6 +20,18 @@ function getServerBaseUrl(): string {
   return PC_SERVER_URL;
 }
 
+function isStaticGitHubPagesWithoutServer(): boolean {
+  if (typeof window === "undefined") return false;
+  const isGhPages = window.location.hostname.endsWith("github.io");
+  if (!isGhPages) return false;
+  try {
+    const saved = (window.localStorage.getItem("cgr_server_url") || "").trim();
+    return !saved;
+  } catch {
+    return true;
+  }
+}
+
 function apiUrl(path: string): string { if (path.startsWith('/api') && API_BASE) return API_BASE + path;
 if (typeof window !== "undefined") {
 const isNativeCapacitor =
@@ -74,7 +86,7 @@ export function App() {
 
   async function pushFullState(snapshot: StoreSnapshot) {
     try {
-      await fetch(apiUrl("/api/sync"), {
+      if (!isStaticGitHubPagesWithoutServer()) await fetch(apiUrl("/api/sync"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -113,7 +125,8 @@ export function App() {
       const uuidKey = String(item.syncUuid || "").trim();
 
       try {
-        const res = await fetch(apiUrl("/api/orders"), {
+        if (isStaticGitHubPagesWithoutServer()) { remaining.push(item); continue; }
+      const res = await fetch(apiUrl("/api/orders"), {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(item),
@@ -144,7 +157,7 @@ export function App() {
     async function checkServer() {
       if (typeof window !== 'undefined' && window.location.hostname.endsWith('github.io')) return;
       try {
-        const res = await fetch(apiUrl("/api/health"), { signal: AbortSignal.timeout(2000) });
+        if (isStaticGitHubPagesWithoutServer()) return; const res = await fetch(apiUrl("/api/health"), { signal: AbortSignal.timeout(2000) });
         if (!res.ok) throw new Error("offline");
         if (!active) return;
         setOnline(true);
@@ -158,7 +171,7 @@ export function App() {
         if (isDesktop && !initialSyncDone.current) {
           initialSyncDone.current = true;
           for (const ord of curr.orders || []) {
-            await fetch(apiUrl("/api/orders"), {
+            if (!isStaticGitHubPagesWithoutServer()) await fetch(apiUrl("/api/orders"), {
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify(ord),
@@ -169,8 +182,8 @@ export function App() {
 
         const afterQueue = await syncQueue(storeRef.current);
 
-        const syncRes = await fetch(apiUrl("/api/sync"), { mode: "cors" });
-        if (syncRes.ok && active) {
+        const syncRes = isStaticGitHubPagesWithoutServer() ? null : await fetch(apiUrl("/api/sync"), { mode: "cors" });
+        if (syncRes && syncRes.ok && active) {
           const srv = await syncRes.json();
 
           setStore((prev) => {
@@ -320,6 +333,7 @@ export function App() {
     setReceiptOrder(record);
 
     try {
+      if (isStaticGitHubPagesWithoutServer()) return;
       const res = await fetch(apiUrl("/api/orders"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -448,7 +462,7 @@ export function App() {
         }
         const merged: StoreSnapshot = { ...store, ...parsed, orders: Array.from(existingMap.values()) };
         updateAndSync(merged, "Transfer file imported.");
-        await fetch(apiUrl("/api/transfer/import"), {
+        if (!isStaticGitHubPagesWithoutServer()) await fetch(apiUrl("/api/transfer/import"), {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(merged),
