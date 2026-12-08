@@ -47,7 +47,12 @@ export function BillSummary({
   return (
     <aside className="pos-card" style={{ padding: 18, position: "sticky", top: 76 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
-        <h2 style={{ margin: 0, fontSize: 18, fontWeight: 800, letterSpacing: "-0.015em" }}>Current Bill</h2>
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <h2 style={{ margin: 0, fontSize: 18, fontWeight: 800, letterSpacing: "-0.015em" }}>Current Bill</h2>
+          <span className="font-mono-num" style={{ fontSize: 11, fontWeight: 700, padding: "2px 8px", borderRadius: 999, background: "#f5f2ec", color: "#57534e", border: "1px solid #e4ded4" }}>
+            {cart.reduce((sum, l) => sum + l.quantity, 0)} items
+          </span>
+        </div>
         <button onClick={onClearCart} className="pos-btn pos-btn-outline" style={{ padding: "5px 10px", fontSize: 12 }}>
           Clear
         </button>
