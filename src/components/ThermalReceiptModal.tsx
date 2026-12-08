@@ -143,7 +143,7 @@ export function ThermalReceiptModal({ brand, order, onClose, onUndo }: Props) {
     >
       <div className="pos-card" style={{ width: "100%", maxWidth: 440, padding: 20, maxHeight: "90vh", overflowY: "auto" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10, gap: 8 }}>
-          <strong style={{ fontWeight: 800 }}>
+          <strong style={{ fontWeight: 800, display: "inline-flex", alignItems: "center", gap: 7 }}><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#c2410c" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z" /><path d="M9 8h6" /><path d="M9 12h4" /></svg>
             {docType === "BOTH"
               ? "Customer Bill & KOT Slip"
               : docType === "BILL"
