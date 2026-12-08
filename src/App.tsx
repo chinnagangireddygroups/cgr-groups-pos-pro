@@ -33,6 +33,7 @@ if (isNativeCapacitor) {
 return path;
 }
 
+const API_BASE = window.location.hostname.endsWith('github.io') ? 'https://physics-font-subsequent-nextel.trycloudflare.com' : '';
 export function App() {
   const [store, setStore] = useState<StoreSnapshot>(() => loadLocalSnapshot());
   const storeRef = useRef<StoreSnapshot>(store);
