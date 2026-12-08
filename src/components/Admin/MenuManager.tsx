@@ -108,7 +108,7 @@ export function MenuManager({ items, branches = [], branchCode, onSaveItems }: P
     setEditCategory(item.category);
     setEditPrice(String(item.price));
     setEditIsVeg(item.isVeg);
-    setEditImageDataUrl(item.imageDataUrl);
+    setEditImageDataUrl((item.imageDataUrl || (item as any).image_data_url || ""));
     setEditBranches(item.branchCodes?.length ? item.branchCodes : [branchCode || allBranchCodes[0]]);
   }
 
@@ -414,9 +414,9 @@ export function MenuManager({ items, branches = [], branchCode, onSaveItems }: P
                 ) : (
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                      {item.imageDataUrl ? (
+                      {(item.imageDataUrl || (item as any).image_data_url || "") ? (
                         <img
-                          src={item.imageDataUrl}
+                          src={(item.imageDataUrl || (item as any).image_data_url || "")}
                           alt={item.name}
                           style={{ width: 52, height: 52, objectFit: "cover", borderRadius: 10, border: "1px solid #cbd5e1", flexShrink: 0 }}
                         />
@@ -443,7 +443,7 @@ export function MenuManager({ items, branches = [], branchCode, onSaveItems }: P
                       <div>
                         <strong>{item.name}</strong>{" "}
                         <span style={{ fontSize: 12, color: "#64748b" }}>
-                          • {item.category} • {item.isVeg ? "VEG" : "NON-VEG"} •{" "}
+                          • {item.category} • {((item.isVeg ?? (item as any).is_veg ?? (item as any).veg ?? true) ? "VEG" : "NON-VEG")} •{" "}
                           <span className="font-mono-num">{(item.branchCodes || []).join(", ")}</span>
                         </span>
                       </div>

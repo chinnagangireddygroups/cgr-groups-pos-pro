@@ -68,10 +68,29 @@ function normalizeMenuPrices(items: any[]): any[] {
   return items.map((item) => {
     const rawPrice = typeof item?.price === "number" ? item.price : Number(item?.price);
     const safePrice = Number.isFinite(rawPrice) ? rawPrice : 0;
+    const explicitBool =
+      typeof item?.isVeg === "boolean"
+        ? item.isVeg
+        : typeof item?.is_veg === "boolean"
+        ? item.is_veg
+        : typeof item?.veg === "boolean"
+        ? item.veg
+        : String(item?.name || "").toLowerCase().includes("chicken") ||
+          String(item?.name || "").toLowerCase().includes("mutton") ||
+          String(item?.name || "").toLowerCase().includes("nati kodi") ||
+          String(item?.name || "").toLowerCase().includes("egg") ||
+          String(item?.name || "").toLowerCase().includes("fish")
+        ? false
+        : true;
+    const imgUrl =
+      String(item?.imageDataUrl || item?.image_data_url || item?.imageUrl || item?.image || "").trim();
     return {
       ...item,
       price: safePrice,
-      veg: typeof item?.veg === "boolean" ? item.veg : true,
+      isVeg: explicitBool,
+      veg: explicitBool,
+      imageDataUrl: imgUrl,
+      image_data_url: imgUrl,
       branches: Array.isArray(item?.branches) ? item.branches : ["CGR-TPT"],
     };
   });
@@ -181,8 +200,8 @@ export function App() {
                   tallies: Array.isArray((repoData as any).tallies) ? (repoData as any).tallies : (prev as any).tallies,
                   maintenanceLogs: Array.isArray(repoData.maintenanceLogs) ? repoData.maintenanceLogs : prev.maintenanceLogs,
                 };
-                saveLocalSnapshot(merged);
-                return merged;
+                const normalizedMerged = { ...merged, menuItems: normalizeMenuPrices(merged.menuItems || []) }; saveLocalSnapshot(normalizedMerged);
+                return normalizedMerged;
               });
             }
           }
@@ -309,8 +328,8 @@ export function App() {
               staff: nextStaff,
               orders: Array.from(orderMap.values()),
             };
-            saveLocalSnapshot(merged);
-            return merged;
+            const normalizedMerged = { ...merged, menuItems: normalizeMenuPrices(merged.menuItems || []) }; saveLocalSnapshot(normalizedMerged);
+            return normalizedMerged;
           });
         }
       } catch {
@@ -333,8 +352,8 @@ export function App() {
                   tallies: Array.isArray((repoData as any).tallies) ? (repoData as any).tallies : (prev as any).tallies,
                   maintenanceLogs: Array.isArray(repoData.maintenanceLogs) ? repoData.maintenanceLogs : prev.maintenanceLogs,
                 };
-                saveLocalSnapshot(merged);
-                return merged;
+                const normalizedMerged = { ...merged, menuItems: normalizeMenuPrices(merged.menuItems || []) }; saveLocalSnapshot(normalizedMerged);
+                return normalizedMerged;
               });
             }
           }

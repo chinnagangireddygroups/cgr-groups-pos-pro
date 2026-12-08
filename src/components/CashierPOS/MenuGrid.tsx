@@ -118,9 +118,9 @@ export function MenuGrid({ items, branchCode, onAdd }: Props) {
         {filtered.map((item) => (
           <button key={item.id} onClick={() => onAdd(item)} className="pos-dish-card">
             <div>
-              {item.imageDataUrl ? (
+              {(item.imageDataUrl || (item as any).image_data_url || "") ? (
                 <img
-                  src={item.imageDataUrl}
+                  src={(item.imageDataUrl || (item as any).image_data_url || "")}
                   alt={item.name}
                   style={{ width: "100%", height: 92, objectFit: "cover", borderRadius: 8, marginBottom: 8 }}
                 />
@@ -145,7 +145,7 @@ export function MenuGrid({ items, branchCode, onAdd }: Props) {
                 </div>
               )}
               <span className={`pos-veg-pill ${item.isVeg ? "veg" : "nonveg"}`}>
-                {item.isVeg ? "VEG" : "NON-VEG"}
+                {((item.isVeg ?? (item as any).is_veg ?? (item as any).veg ?? true) ? "VEG" : "NON-VEG")}
               </span>
               <div style={{ fontWeight: 700, fontSize: 14.5, marginTop: 8, lineHeight: 1.3, color: "#0f172a" }}>
                 {item.name}
