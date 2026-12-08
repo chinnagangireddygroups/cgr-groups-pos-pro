@@ -1,3 +1,5 @@
+import { getCloudSyncUrl, setCloudSyncUrl, pullCloudSnapshot, pushCloudSnapshot } from "./services/cloudSync";
+if (typeof window !== "undefined") { setCloudSyncUrl(getCloudSyncUrl()); }
 import React, { useEffect, useRef, useState } from "react";
 import { AdminDashboard } from "./components/Admin/AdminDashboard";
 import { CashierView } from "./components/CashierPOS/CashierView";
