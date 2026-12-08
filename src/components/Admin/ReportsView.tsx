@@ -15,6 +15,26 @@ function safeNum(v: unknown): number {
   return Number.isFinite(n) ? n : 0;
 }
 
+function getOrderLines(order: any): Array<{ name: string; qty: number; price: number }> {
+  const rawList = Array.isArray(order?.lines) && order.lines.length
+    ? order.lines
+    : Array.isArray(order?.items) && order.items.length
+    ? order.items
+    : Array.isArray(order?.orderLines) && order.orderLines.length
+    ? order.orderLines
+    : Array.isArray(order?.cart)
+    ? order.cart
+    : [];
+
+  return rawList.map((entry: any) => {
+    const src = entry?.item || entry || {};
+    const name = String(src.name || entry.name || entry.title || "Dish");
+    const qty = Math.max(1, safeNum(entry?.quantity ?? entry?.qty ?? 1));
+    const price = safeNum(src.price ?? entry?.price ?? entry?.rate ?? 0);
+    return { name, qty, price };
+  });
+}
+
 export function ReportsView({ orders, expenses, tallyReports, branches = [] }: Props) {
   const now = new Date();
   const [period, setPeriod] = useState<PeriodMode>("ALL");
@@ -82,15 +102,14 @@ export function ReportsView({ orders, expenses, tallyReports, branches = [] }: P
 
     const dishMap = new Map<string, { name: string; qty: number; sales: number }>();
     for (const o of scopedOrders) {
-      for (const l of o.lines || []) {
-        const key = String(l.item?.id || l.item?.name || "item");
-        const prev = dishMap.get(key) || { name: String(l.item?.name || "Dish"), qty: 0, sales: 0 };
-        const q = safeNum(l.quantity);
-        const p = safeNum(l.item?.price);
+      const parsedLines = getOrderLines(o);
+      for (const line of parsedLines) {
+        const key = line.name.toLowerCase();
+        const prev = dishMap.get(key) || { name: line.name, qty: 0, sales: 0 };
         dishMap.set(key, {
           name: prev.name,
-          qty: prev.qty + q,
-          sales: prev.sales + q * p
+          qty: prev.qty + line.qty,
+          sales: prev.sales + line.qty * line.price
         });
       }
     }
@@ -235,11 +254,11 @@ export function ReportsView({ orders, expenses, tallyReports, branches = [] }: P
 
       {/* 2 Visual Snapshot Cards */}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(290px, 1fr))", gap: 14 }}>
-        <div className="pos-card" style={{ padding: 18, background: "linear-gradient(180deg, #ffffff 0%, #faf7f2 100%)" }}>
+        <div className="pos-card" style={{ padding: 18, background: "linear-gradient(180deg, #ffffff 0%, #faf7f2 100%)", borderColor: "#e5d7be" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
             <h3 style={{ margin: 0, fontSize: 15, fontWeight: 800 }}>Order Channel Mix</h3>
-            <span className="font-mono-num" style={{ fontSize: 11, fontWeight: 700, color: "#9a3412", background: "#fff7ed", border: "1px solid #fed7aa", padding: "2px 8px", borderRadius: 999 }}>
-              CGR ANALYTICS
+            <span className="font-mono-num" style={{ fontSize: 11, fontWeight: 700, color: "#78350f", background: "#fef3c7", border: "1px solid #fde68a", padding: "2px 8px", borderRadius: 999 }}>
+              CGR EDITION
             </span>
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 18, flexWrap: "wrap" }}>
@@ -310,7 +329,7 @@ export function ReportsView({ orders, expenses, tallyReports, branches = [] }: P
           </div>
         </div>
 
-        <div className="pos-card" style={{ padding: 18, background: "linear-gradient(180deg, #ffffff 0%, #faf7f2 100%)" }}>
+        <div className="pos-card" style={{ padding: 18, background: "linear-gradient(180deg, #ffffff 0%, #faf7f2 100%)", borderColor: "#e5d7be" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
             <h3 style={{ margin: 0, fontSize: 15, fontWeight: 800 }}>Top Moving Dishes</h3>
             <svg width="88" height="24" viewBox="0 0 88 24" fill="none" aria-hidden="true">
@@ -325,7 +344,11 @@ export function ReportsView({ orders, expenses, tallyReports, branches = [] }: P
             </svg>
           </div>
           {summary.topDishes.length === 0 ? (
-            <div style={{ color: "#64748b", fontSize: 12.5, padding: "14px 0" }}>No dish orders in this filter yet.</div>
+            <div style={{ color: "#64748b", fontSize: 12.5, padding: "14px 0" }}>
+              {summary.count > 0
+                ? `${summary.count} settled bills recorded (item line details not attached to older records).`
+                : "No dish orders in this filter yet."}
+            </div>
           ) : (
             <div style={{ display: "grid", gap: 6 }}>
               {summary.topDishes.map((d, idx) => (
@@ -346,7 +369,7 @@ export function ReportsView({ orders, expenses, tallyReports, branches = [] }: P
                     #{idx + 1} {d.name}
                   </span>
                   <span className="font-mono-num" style={{ fontWeight: 700, color: "#c2410c" }}>
-                    {d.qty} sold • ₹{d.sales.toFixed(0)}
+                    {d.qty} sold{d.sales > 0 ? ` • ₹${d.sales.toFixed(0)}` : ""}
                   </span>
                 </div>
               ))}
