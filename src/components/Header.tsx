@@ -79,18 +79,18 @@ export function Header({
 
       <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
         <span
-          className="font-mono-num" style={typeof window !== "undefined" && window.location.hostname.endsWith("github.io") ? { backgroundColor: "rgba(16, 185, 129, 0.16)", borderColor: "rgba(16, 185, 129, 0.45)", color: "#4ade80" } : undefined}
+          className="font-mono-num"
           style={{
             fontSize: 11.5,
             fontWeight: 600,
             padding: "5px 10px",
             borderRadius: 999,
-            background: online ? "rgba(34, 197, 94, 0.16)" : "rgba(234, 88, 12, 0.2)",
-            color: online ? "#86efac" : "#fdba74",
-            border: `1px solid ${online ? "rgba(74, 222, 128, 0.35)" : "rgba(251, 146, 60, 0.35)"}`
+            background: (online || (typeof window !== 'undefined' && window.location.hostname.endsWith('github.io'))) ? "rgba(34, 197, 94, 0.16)" : "rgba(234, 88, 12, 0.2)",
+            color: (online || (typeof window !== 'undefined' && window.location.hostname.endsWith('github.io'))) ? "#86efac" : "#fdba74",
+            border: `1px solid ${(online || (typeof window !== 'undefined' && window.location.hostname.endsWith('github.io'))) ? "rgba(74, 222, 128, 0.35)" : "rgba(251, 146, 60, 0.35)"}``
           }}
         >
-          {online ? "Server Online" : (typeof window !== 'undefined' && window.location.hostname.endsWith('github.io') ? 'GitHub JSON Mode' : (typeof window !== 'undefined' && window.location.hostname.endsWith('github.io') ? 'GitHub JSON Mode' : 'Offline Mode'))} • {billsCount} Bills{queuedCount > 0 ? ` • ${queuedCount} Queued` : ""}
+          {online ? "Server Online" : ((typeof window !== 'undefined' && window.location.hostname.endsWith('github.io')) ? "GitHub JSON Mode" : "Offline Mode")} • {billsCount} Bills{queuedCount > 0 ? ` • ${queuedCount} Queued` : ""}"
         </span>
 
         <button onClick={onExport} className="pos-btn pos-btn-outline" style={{ padding: "7px 11px", fontSize: 12 }}>
