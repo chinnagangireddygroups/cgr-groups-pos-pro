@@ -1,0 +1,66 @@
+{
+    "name": "cgr-groups-pos",
+    "private": true,
+    "version": "1.0.0",
+    "type": "module",
+    "main": "electron-main.cjs",
+    "scripts": {
+        "dev": "vite",
+        "build": "tsc && vite build",
+        "preview": "vite preview",
+        "server": "tsx server.ts",
+        "app": "electron electron-main.cjs",
+        "pack:win": "npm run build && npx esbuild server.ts --bundle --platform=node --target=node20 --format=cjs --outfile=dist-server/server.cjs --external:pg-native && electron-builder --win nsis"
+    },
+    "dependencies": {
+        "@capacitor/android": "^8.6.3",
+        "@capacitor/cli": "^8.6.3",
+        "@capacitor/core": "^8.6.3",
+        "express": "^4.21.2",
+        "lucide-react": "^0.460.0",
+        "pg": "^8.13.1",
+        "react": "^18.3.1",
+        "react-dom": "^18.3.1"
+    },
+    "devDependencies": {
+        "@types/express": "^4.17.21",
+        "@types/node": "^22.10.2",
+        "@types/pg": "^8.11.10",
+        "@types/react": "^18.3.1",
+        "@types/react-dom": "^18.3.1",
+        "@vitejs/plugin-react": "^4.3.4",
+        "autoprefixer": "^10.4.20",
+        "electron": "^33.2.1",
+        "electron-builder": "^25.1.8",
+        "esbuild": "^0.24.2",
+        "postcss": "^8.4.49",
+        "tailwindcss": "^3.4.17",
+        "tsx": "^4.19.2",
+        "typescript": "^5.7.2",
+        "vite": "^5.4.21"
+    },
+    "build": {
+        "appId": "com.cgrgroups.pos",
+        "productName": "CGR GROUPS POS",
+        "directories": {
+            "output": "release"
+        },
+        "files": [
+            "electron-main.cjs",
+            "dist/**/*",
+            "dist-server/**/*",
+            "public/**/*",
+            "package.json"
+        ],
+        "win": {
+            "target": "nsis"
+        },
+        "nsis": {
+            "oneClick": false,
+            "allowToChangeInstallationDirectory": true,
+            "createDesktopShortcut": true,
+            "createStartMenuShortcut": true,
+            "runAfterFinish": false
+        }
+    }
+}

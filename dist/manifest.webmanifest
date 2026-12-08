@@ -1,0 +1,11 @@
+﻿{
+  "name": "CGR GROUPS POS",
+  "short_name": "CGR POS",
+  "description": "CHINNAGANGIREDDY Groups Restaurant POS",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "icons": []
+}
