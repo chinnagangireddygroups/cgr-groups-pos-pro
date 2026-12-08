@@ -56,9 +56,7 @@ export function BillSummary({
       <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8, marginBottom: 14 }}>
         {(["DINE_IN", "TAKEAWAY", "DELIVERY"] as const).map((t) => {
           const active = orderType === t;
-          const roundedTotal = Math.round(Number(grandTotal) || 0);
-  const roundOff = Number((roundedTotal - (Number(grandTotal) || 0)).toFixed(2));
-  return (
+          return (
             <button
               key={t}
               onClick={() => onOrderType(t)}
@@ -97,9 +95,7 @@ export function BillSummary({
             <div style={{ display: "inline-flex", borderRadius: 6, overflow: "hidden", border: "1px solid #cfc6b8" }}>
               {(["FLAT", "PERCENT"] as const).map((mode) => {
                 const active = discountType === mode;
-                const roundedTotal = Math.round(Number(grandTotal) || 0);
-  const roundOff = Number((roundedTotal - (Number(grandTotal) || 0)).toFixed(2));
-  return (
+                return (
                   <button
                     key={mode}
                     type="button"
@@ -136,8 +132,13 @@ export function BillSummary({
 
       <div style={{ borderTop: "1px dashed #d4cfc5", borderBottom: "1px dashed #d4cfc5", padding: "10px 0", marginBottom: 14, minHeight: 110 }}>
         {cart.length === 0 ? (
-          <div style={{ textAlign: "center", color: "#71717a", fontSize: 13, padding: "28px 8px" }}>
-            Tap dishes from the menu to build a bill.
+          <div style={{ textAlign: "center", color: "#71717a", fontSize: 13, padding: "22px 8px", display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#a1a1aa" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z" />
+              <path d="M9 8h6" />
+              <path d="M9 12h4" />
+            </svg>
+            <span>Tap dishes from the menu to build a bill.</span>
           </div>
         ) : (
           cart.map((line) => (

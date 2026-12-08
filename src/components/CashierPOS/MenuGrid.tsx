@@ -7,6 +7,51 @@ interface Props {
   onAdd: (item: MenuItem) => void;
 }
 
+function CategoryEmblem({ category }: { category: string }) {
+  const c = category.toLowerCase();
+
+  if (c.includes("biryani") || c.includes("rice")) {
+    return (
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#9a3412" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M5 13h14" />
+        <path d="M7 13a5 5 0 0 1 10 0" />
+        <path d="M12 5v2" />
+        <path d="M4 17h16" />
+      </svg>
+    );
+  }
+
+  if (c.includes("tiffin") || c.includes("idli") || c.includes("dosa")) {
+    return (
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#78350f" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <circle cx="12" cy="13" r="7" />
+        <circle cx="10" cy="11.5" r="1.3" />
+        <circle cx="14.2" cy="12" r="1.3" />
+        <circle cx="12" cy="15.2" r="1.3" />
+      </svg>
+    );
+  }
+
+  if (c.includes("beverage") || c.includes("coffee") || c.includes("tea")) {
+    return (
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#57534e" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M17 8h1a3 3 0 0 1 0 6h-1" />
+        <path d="M5 8h12v6a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5V8Z" />
+        <path d="M8 4v1.5" />
+        <path d="M12 4v1.5" />
+      </svg>
+    );
+  }
+
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#52525b" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M4 14h16" />
+      <path d="M6 14a6 6 0 0 1 12 0" />
+      <path d="M12 6v2" />
+    </svg>
+  );
+}
+
 export function MenuGrid({ items, branchCode, onAdd }: Props) {
   const [category, setCategory] = useState("ALL");
   const [query, setQuery] = useState("");
@@ -73,12 +118,31 @@ export function MenuGrid({ items, branchCode, onAdd }: Props) {
         {filtered.map((item) => (
           <button key={item.id} onClick={() => onAdd(item)} className="pos-dish-card">
             <div>
-              {item.imageDataUrl && (
+              {item.imageDataUrl ? (
                 <img
                   src={item.imageDataUrl}
                   alt={item.name}
                   style={{ width: "100%", height: 92, objectFit: "cover", borderRadius: 8, marginBottom: 8 }}
                 />
+              ) : (
+                <div
+                  style={{
+                    height: 36,
+                    borderRadius: 8,
+                    background: "linear-gradient(135deg, #faf7f2 0%, #f1ece1 100%)",
+                    border: "1px solid #e7e0d3",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    padding: "0 10px",
+                    marginBottom: 8
+                  }}
+                >
+                  <CategoryEmblem category={item.category} />
+                  <span style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: "0.06em", color: "#78716c", textTransform: "uppercase" }}>
+                    CGR
+                  </span>
+                </div>
               )}
               <span className={`pos-veg-pill ${item.isVeg ? "veg" : "nonveg"}`}>
                 {item.isVeg ? "VEG" : "NON-VEG"}
