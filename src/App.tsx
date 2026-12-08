@@ -47,15 +47,21 @@ return path;
 
 const API_BASE = '';
 async function loadRepoSnapshotJson() {
-  try {
-    const jsonUrl = new URL(`data.json?v=${Date.now()}`, window.location.href).toString(); const res = await fetch(jsonUrl, { cache: "no-store" });
-    if (!res.ok) return null;
-    const data = await res.json();
-    if (!data || typeof data !== "object") return null;
-    return data;
-  } catch {
-    return null;
+  const candidates = [
+    new URL(`data.json?v=${Date.now()}`, window.location.href).toString(),
+    `./data.json?v=${Date.now()}`,
+  ];
+  for (const url of candidates) {
+    try {
+      const res = await fetch(url, { cache: "no-store" });
+      if (!res.ok) continue;
+      const data = await res.json();
+      if (data && typeof data === "object" && (Array.isArray(data.orders) || Array.isArray(data.menuItems))) {
+        return data;
+      }
+    } catch {}
   }
+  return null;
 }
 function normalizeMenuPrices(items: any[]): any[] {
   if (!Array.isArray(items)) return [];
