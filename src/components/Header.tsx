@@ -90,7 +90,7 @@ export function Header({
             border: `1px solid ${(online || (typeof window !== 'undefined' && window.location.hostname.endsWith('github.io'))) ? "rgba(74, 222, 128, 0.35)" : "rgba(251, 146, 60, 0.35)"}``
           }}
         >
-          {online ? "Server Online" : ((typeof window !== 'undefined' && window.location.hostname.endsWith('github.io')) ? "GitHub JSON Mode" : "Offline Mode")} - {billsCount} Bills{queuedCount > 0 ? ` - ${queuedCount} Queued` : ""}
+          {online ? "Server Online" : ((typeof window !== 'undefined' && window.location.hostname.endsWith('github.io')) ? "GitHub JSON Mode" : "Offline Mode")} - {billsCount} Bills{queuedCount > 0 ? " - " + queuedCount + " Queued" : ""}
         </span>
 
         <button onClick={onExport} className="pos-btn pos-btn-outline" style={{ padding: "7px 11px", fontSize: 12 }}>
