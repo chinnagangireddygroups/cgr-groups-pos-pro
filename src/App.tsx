@@ -101,6 +101,7 @@ function normalizeMenuPrices(items: any[]): any[] {
 export function App() {
   const [store, setStore] = useState<StoreSnapshot>(() => loadLocalSnapshot());
   if (typeof window !== "undefined") { (window as any).__CGR_GET_STORE__ = () => store; }
+  if (typeof window !== "undefined") { }
   const storeRef = useRef<StoreSnapshot>(store);
   storeRef.current = store;
 
