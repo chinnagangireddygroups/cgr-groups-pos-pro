@@ -13,14 +13,11 @@ type PeriodMode = "DAY" | "MONTH" | "YEAR" | "ALL";
 function resolveBranch(order: any): string {
   const direct = String(order?.branchCode || order?.branch_code || "").trim();
   if (direct) return direct;
-  const inv = String(order?.invoiceNumber || order?.invoice_number || "").trim().toUpperCase();
-  const match = inv.match(/^(CGR-[A-Z0-9]+)/);
-  if (match) return match[1];
   return "CGR-TPT";
 }
 
 function resolveInvoice(order: any, idx: number): string {
-  const inv = String(order?.invoiceNumber || order?.invoice_number || "").trim();
+  const inv = String(order?.invoiceNumber || order?.invoice_number || order?.order_id || "").trim();
   if (inv && inv.toLowerCase() !== "undefined" && inv.toLowerCase() !== "null") return inv;
   return `BILL-${idx + 1}`;
 }
@@ -40,7 +37,10 @@ export function OrdersRegister({ orders, branches = [], onReprint, onDeleteOrder
 
   const branchOptions = useMemo(() => {
     const codes = new Set<string>(branches.map((b) => b.code).filter(Boolean));
-    orders.forEach((o) => codes.add(resolveBranch(o)));
+    orders.forEach((o: any) => {
+      const explicit = String(o?.branchCode || o?.branch_code || "").trim();
+      if (explicit) codes.add(explicit);
+    });
     return ["ALL", ...Array.from(codes)];
   }, [branches, orders]);
 

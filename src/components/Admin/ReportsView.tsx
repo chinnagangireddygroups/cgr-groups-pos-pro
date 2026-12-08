@@ -13,9 +13,6 @@ type PeriodMode = "DAY" | "MONTH" | "YEAR" | "ALL";
 function resolveBranch(order: any): string {
   const direct = String(order?.branchCode || order?.branch_code || "").trim();
   if (direct) return direct;
-  const inv = String(order?.invoiceNumber || order?.invoice_number || "").trim().toUpperCase();
-  const match = inv.match(/^(CGR-[A-Z0-9]+)/);
-  if (match) return match[1];
   return "CGR-TPT";
 }
 
