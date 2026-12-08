@@ -20,7 +20,7 @@ function getServerBaseUrl(): string {
   return PC_SERVER_URL;
 }
 
-function apiUrl(path: string): string {
+function apiUrl(path: string): string { if (path.startsWith('/api') && API_BASE) return API_BASE + path;
 if (typeof window !== "undefined") {
 const isNativeCapacitor =
   Boolean((window as any).Capacitor?.isNativePlatform?.()) ||
