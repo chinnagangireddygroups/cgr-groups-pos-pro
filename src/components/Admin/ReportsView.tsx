@@ -10,6 +10,11 @@ interface Props {
 
 type PeriodMode = "DAY" | "MONTH" | "YEAR" | "ALL";
 
+function safeNum(v: unknown): number {
+  const n = Number(v);
+  return Number.isFinite(n) ? n : 0;
+}
+
 export function ReportsView({ orders, expenses, tallyReports, branches = [] }: Props) {
   const now = new Date();
   const [period, setPeriod] = useState<PeriodMode>("ALL");
@@ -20,8 +25,12 @@ export function ReportsView({ orders, expenses, tallyReports, branches = [] }: P
 
   const branchCodes = useMemo(() => {
     const s = new Set<string>(branches.map((b) => b.code));
-    orders.forEach((o) => s.add(o.branchCode));
-    expenses.forEach((e) => s.add(e.branchCode));
+    orders.forEach((o) => {
+      if (o.branchCode) s.add(o.branchCode);
+    });
+    expenses.forEach((e) => {
+      if (e.branchCode) s.add(e.branchCode);
+    });
     return ["ALL", ...Array.from(s)];
   }, [branches, orders, expenses]);
 
@@ -46,24 +55,59 @@ export function ReportsView({ orders, expenses, tallyReports, branches = [] }: P
           (period === "DAY"
             ? t.dateKey === dayValue
             : period === "MONTH"
-            ? t.dateKey.startsWith(monthValue)
+            ? (t.dateKey || "").startsWith(monthValue)
             : period === "YEAR"
-            ? t.dateKey.startsWith(yearValue)
+            ? (t.dateKey || "").startsWith(yearValue)
             : true)
       )
     };
   }, [orders, expenses, tallyReports, branchFilter, period, dayValue, monthValue, yearValue]);
 
   const summary = useMemo(() => {
-    const grossSales = scopedOrders.reduce((acc, o) => acc + o.grandTotal, 0);
-    const expensesTotal = scopedExpenses.reduce((acc, e) => acc + e.amount, 0);
+    const grossSales = scopedOrders.reduce((acc, o) => acc + safeNum(o.grandTotal), 0);
+    const expensesTotal = scopedExpenses.reduce((acc, e) => acc + safeNum(e.amount), 0);
     const netProfit = grossSales - expensesTotal;
-    const taxTotal = scopedOrders.reduce((acc, o) => acc + o.cgst + o.sgst, 0);
+    const taxTotal = scopedOrders.reduce((acc, o) => acc + safeNum(o.cgst) + safeNum(o.sgst), 0);
     const byMode = scopedOrders.reduce<Record<string, number>>((acc, o) => {
-      acc[o.paymentMode] = (acc[o.paymentMode] || 0) + o.grandTotal;
+      const modeKey = o.paymentMode || "OTHER";
+      acc[modeKey] = safeNum(acc[modeKey]) + safeNum(o.grandTotal);
       return acc;
     }, {});
-    return { grossSales, expensesTotal, netProfit, taxTotal, count: scopedOrders.length, byMode };
+
+    const byType = scopedOrders.reduce<Record<string, number>>((acc, o) => {
+      const tKey = o.orderType || "DINE_IN";
+      acc[tKey] = safeNum(acc[tKey]) + safeNum(o.grandTotal);
+      return acc;
+    }, {});
+
+    const dishMap = new Map<string, { name: string; qty: number; sales: number }>();
+    for (const o of scopedOrders) {
+      for (const l of o.lines || []) {
+        const key = String(l.item?.id || l.item?.name || "item");
+        const prev = dishMap.get(key) || { name: String(l.item?.name || "Dish"), qty: 0, sales: 0 };
+        const q = safeNum(l.quantity);
+        const p = safeNum(l.item?.price);
+        dishMap.set(key, {
+          name: prev.name,
+          qty: prev.qty + q,
+          sales: prev.sales + q * p
+        });
+      }
+    }
+    const topDishes = Array.from(dishMap.values())
+      .sort((a, b) => b.qty - a.qty)
+      .slice(0, 4);
+
+    return {
+      grossSales,
+      expensesTotal,
+      netProfit,
+      taxTotal,
+      count: scopedOrders.length,
+      byMode,
+      byType,
+      topDishes
+    };
   }, [scopedOrders, scopedExpenses]);
 
   function downloadSalesProfitCsv() {
@@ -74,10 +118,10 @@ export function ReportsView({ orders, expenses, tallyReports, branches = [] }: P
       `"${(o.cashierName || "").replace(/"/g, '""')}"`,
       o.orderType,
       o.paymentMode,
-      o.subtotal.toFixed(2),
-      o.cgst.toFixed(2),
-      o.sgst.toFixed(2),
-      o.grandTotal.toFixed(2),
+      safeNum(o.subtotal).toFixed(2),
+      safeNum(o.cgst).toFixed(2),
+      safeNum(o.sgst).toFixed(2),
+      safeNum(o.grandTotal).toFixed(2),
       o.createdAt
     ]);
     const csv = [header.join(","), ...rows.map((r) => r.join(","))].join("\n");
@@ -90,9 +134,18 @@ export function ReportsView({ orders, expenses, tallyReports, branches = [] }: P
     URL.revokeObjectURL(url);
   }
 
+  const dineInAmt = safeNum(summary.byType["DINE_IN"]);
+  const takeawayAmt = safeNum(summary.byType["TAKEAWAY"]);
+  const deliveryAmt = safeNum(summary.byType["DELIVERY"]);
+  const typeSum = Math.max(1, dineInAmt + takeawayAmt + deliveryAmt);
+  const circumference = 2 * Math.PI * 34;
+  const dineArc = (dineInAmt / typeSum) * circumference;
+  const takeArc = (takeawayAmt / typeSum) * circumference;
+  const delivArc = (deliveryAmt / typeSum) * circumference;
+
   return (
     <div style={{ display: "grid", gap: 16 }}>
-            <div className="pos-card" style={{ padding: 14, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+      <div className="pos-card" style={{ padding: 14, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
           {(["DAY", "MONTH", "YEAR", "ALL"] as PeriodMode[]).map((p) => {
             const active = period === p;
@@ -180,6 +233,128 @@ export function ReportsView({ orders, expenses, tallyReports, branches = [] }: P
         </div>
       </div>
 
+      {/* 2 Visual Snapshot Cards */}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(290px, 1fr))", gap: 14 }}>
+        <div className="pos-card" style={{ padding: 18, background: "linear-gradient(180deg, #ffffff 0%, #faf7f2 100%)" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
+            <h3 style={{ margin: 0, fontSize: 15, fontWeight: 800 }}>Order Channel Mix</h3>
+            <span className="font-mono-num" style={{ fontSize: 11, fontWeight: 700, color: "#9a3412", background: "#fff7ed", border: "1px solid #fed7aa", padding: "2px 8px", borderRadius: 999 }}>
+              CGR ANALYTICS
+            </span>
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: 18, flexWrap: "wrap" }}>
+            <svg width="92" height="92" viewBox="0 0 92 92" aria-hidden="true" style={{ flexShrink: 0 }}>
+              <circle cx="46" cy="46" r="34" fill="none" stroke="#f1ece1" strokeWidth="10" />
+              <circle
+                cx="46"
+                cy="46"
+                r="34"
+                fill="none"
+                stroke="#18181b"
+                strokeWidth="10"
+                strokeDasharray={`${dineArc} ${circumference}`}
+                transform="rotate(-90 46 46)"
+              />
+              <circle
+                cx="46"
+                cy="46"
+                r="34"
+                fill="none"
+                stroke="#ea580c"
+                strokeWidth="10"
+                strokeDasharray={`${takeArc} ${circumference}`}
+                strokeDashoffset={`${-dineArc}`}
+                transform="rotate(-90 46 46)"
+              />
+              <circle
+                cx="46"
+                cy="46"
+                r="34"
+                fill="none"
+                stroke="#d9a760"
+                strokeWidth="10"
+                strokeDasharray={`${delivArc} ${circumference}`}
+                strokeDashoffset={`${-(dineArc + takeArc)}`}
+                transform="rotate(-90 46 46)"
+              />
+              <text x="46" y="44" textAnchor="middle" fill="#18181b" fontSize="10" fontWeight="800">
+                ORDERS
+              </text>
+              <text x="46" y="57" textAnchor="middle" fill="#71717a" fontSize="11" fontWeight="700">
+                {summary.count}
+              </text>
+            </svg>
+            <div style={{ display: "grid", gap: 6, fontSize: 12.5, flex: 1, minWidth: 150 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                  <span style={{ width: 9, height: 9, borderRadius: "50%", background: "#18181b", display: "inline-block" }} />
+                  Dine-In
+                </span>
+                <span className="font-mono-num" style={{ fontWeight: 700 }}>₹{dineInAmt.toFixed(2)}</span>
+              </div>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                  <span style={{ width: 9, height: 9, borderRadius: "50%", background: "#ea580c", display: "inline-block" }} />
+                  Takeaway
+                </span>
+                <span className="font-mono-num" style={{ fontWeight: 700 }}>₹{takeawayAmt.toFixed(2)}</span>
+              </div>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                  <span style={{ width: 9, height: 9, borderRadius: "50%", background: "#d9a760", display: "inline-block" }} />
+                  Delivery
+                </span>
+                <span className="font-mono-num" style={{ fontWeight: 700 }}>₹{deliveryAmt.toFixed(2)}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="pos-card" style={{ padding: 18, background: "linear-gradient(180deg, #ffffff 0%, #faf7f2 100%)" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
+            <h3 style={{ margin: 0, fontSize: 15, fontWeight: 800 }}>Top Moving Dishes</h3>
+            <svg width="88" height="24" viewBox="0 0 88 24" fill="none" aria-hidden="true">
+              <polyline
+                points="2,19 22,14 42,16 62,7 86,4"
+                stroke="#c2410c"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <circle cx="86" cy="4" r="3" fill="#c2410c" />
+            </svg>
+          </div>
+          {summary.topDishes.length === 0 ? (
+            <div style={{ color: "#64748b", fontSize: 12.5, padding: "14px 0" }}>No dish orders in this filter yet.</div>
+          ) : (
+            <div style={{ display: "grid", gap: 6 }}>
+              {summary.topDishes.map((d, idx) => (
+                <div
+                  key={`${d.name}-${idx}`}
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    fontSize: 12.5,
+                    padding: "5px 8px",
+                    borderRadius: 8,
+                    background: "#ffffff",
+                    border: "1px solid #ece6dc"
+                  }}
+                >
+                  <span style={{ fontWeight: 600, color: "#18181b" }}>
+                    #{idx + 1} {d.name}
+                  </span>
+                  <span className="font-mono-num" style={{ fontWeight: 700, color: "#c2410c" }}>
+                    {d.qty} sold • ₹{d.sales.toFixed(0)}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
       <div className="pos-card" style={{ padding: 18 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, marginBottom: 12, flexWrap: "wrap" }}>
           <h3 style={{ margin: 0, fontWeight: 800 }}>Sales by Payment Mode</h3>
@@ -193,7 +368,7 @@ export function ReportsView({ orders, expenses, tallyReports, branches = [] }: P
           Object.entries(summary.byMode).map(([mode, amt]) => (
             <div key={mode} style={{ display: "flex", justifyContent: "space-between", padding: "8px 0", borderBottom: "1px solid #f1f5f9" }}>
               <strong>{mode}</strong>
-              <span className="font-mono-num" style={{ fontWeight: 700 }}>₹{amt.toFixed(2)}</span>
+              <span className="font-mono-num" style={{ fontWeight: 700 }}>₹{safeNum(amt).toFixed(2)}</span>
             </div>
           ))
         )}
@@ -207,8 +382,8 @@ export function ReportsView({ orders, expenses, tallyReports, branches = [] }: P
               <div>
                 <strong>{t.branchCode}</strong> • <span className="font-mono-num">{t.dateKey}</span> • <span>{t.managerName}</span>
                 <div className="font-mono-num" style={{ fontSize: 12, color: "#334155", marginTop: 3 }}>
-                  Cash ₹{t.cashSales.toFixed(2)} | UPI ₹{t.upiSales.toFixed(2)} | Card ₹{t.cardSales.toFixed(2)} | Exp -₹{t.expensesTotal.toFixed(2)} | Net Cash ₹{t.netCashExpected.toFixed(2)}
-                  {(t.missingAmount || 0) > 0 && ` | Missing ₹${(t.missingAmount || 0).toFixed(2)} (${t.missingReason || "No reason"})`}
+                  Cash ₹{safeNum(t.cashSales).toFixed(2)} | UPI ₹{safeNum(t.upiSales).toFixed(2)} | Card ₹{safeNum(t.cardSales).toFixed(2)} | Exp -₹{safeNum(t.expensesTotal).toFixed(2)} | Net Cash ₹{safeNum(t.netCashExpected).toFixed(2)}
+                  {safeNum(t.missingAmount) > 0 && ` | Missing ₹${safeNum(t.missingAmount).toFixed(2)} (${t.missingReason || "No reason"})`}
                 </div>
               </div>
               <span className="font-mono-num" style={{ fontSize: 11.5, fontWeight: 700, padding: "4px 10px", borderRadius: 999, background: "#dcfce7", color: "#15803d" }}>
