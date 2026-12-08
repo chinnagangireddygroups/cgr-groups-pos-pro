@@ -33,7 +33,7 @@ if (isNativeCapacitor) {
 return path;
 }
 
-const API_BASE = window.location.hostname.endsWith('github.io') ? 'https://courses-pro-lopez-indoor.trycloudflare.com' : '';
+const API_BASE = '';
 async function loadRepoSnapshotJson() {
   try {
     const res = await fetch("./data.json", { cache: "no-store" });
