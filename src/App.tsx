@@ -157,7 +157,33 @@ export function App() {
     async function checkServer() {
       if (typeof window !== 'undefined' && window.location.hostname.endsWith('github.io')) return;
       try {
-        if (isStaticGitHubPagesWithoutServer()) return; const res = await fetch(apiUrl("/api/health"), { signal: AbortSignal.timeout(2000) });
+        if (isStaticGitHubPagesWithoutServer()) {
+          setOnline(false);
+          if (!initialSyncDone.current) {
+            initialSyncDone.current = true;
+            const repoData = await loadRepoSnapshotJson();
+            if (repoData && active) {
+              setStore((prev) => {
+                const merged = {
+                  ...prev,
+                  ...(repoData.brandName ? { brandName: repoData.brandName } : {}),
+                  ...(repoData.adminPin ? { adminPin: repoData.adminPin } : {}),
+                  menuItems: Array.isArray(repoData.menuItems) && repoData.menuItems.length ? normalizeMenuPrices(repoData.menuItems) : normalizeMenuPrices(prev.menuItems),
+                  branches: Array.isArray(repoData.branches) && repoData.branches.length ? repoData.branches : prev.branches,
+                  staff: Array.isArray(repoData.staff) && repoData.staff.length ? repoData.staff : prev.staff,
+                  orders: Array.isArray(repoData.orders) && repoData.orders.length ? repoData.orders : prev.orders,
+                  expenses: Array.isArray(repoData.expenses) ? repoData.expenses : prev.expenses,
+                  tallies: Array.isArray((repoData as any).tallies) ? (repoData as any).tallies : (prev as any).tallies,
+                  maintenanceLogs: Array.isArray(repoData.maintenanceLogs) ? repoData.maintenanceLogs : prev.maintenanceLogs,
+                };
+                saveLocalSnapshot(merged);
+                return merged;
+              });
+            }
+          }
+          return;
+        }
+        const res = await fetch(apiUrl("/api/health"), { signal: AbortSignal.timeout(2000) });
         if (!res.ok) throw new Error("offline");
         if (!active) return;
         setOnline(true);
