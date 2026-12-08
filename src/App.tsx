@@ -155,7 +155,6 @@ export function App() {
     let active = true;
 
     async function checkServer() {
-      if (typeof window !== 'undefined' && window.location.hostname.endsWith('github.io')) return;
       try {
         if (isStaticGitHubPagesWithoutServer()) {
           setOnline(false);
