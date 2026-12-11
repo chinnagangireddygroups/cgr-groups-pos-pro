@@ -86,46 +86,101 @@ export function CashierView({
 
   function getNextDailyOrderNo(dateIso: string): number {
     const dayKey = dateIso.slice(0, 10);
-    const sameBranchDay = existingOrders.filter(
-      (o) => o.branchCode === branchCode && (o.createdAt || "").startsWith(dayKey)
+    const compactDate = dayKey.replace(/-/g, "");
+    const usedNumbers = new Set<number>();
+
+    const extractSeqFromInvoice = (inv: string): number | null => {
+      const hashMatch = inv.match(/#(\d+)/);
+      if (hashMatch && hashMatch[1]) {
+        const n = parseInt(hashMatch[1], 10);
+        if (Number.isFinite(n) && n > 0) return n;
+      }
+      const parenMatch = inv.match(/\((\d+)\)\s*$/);
+      if (parenMatch && parenMatch[1]) {
+        const n = parseInt(parenMatch[1], 10);
+        if (Number.isFinite(n) && n > 0) return n;
+      }
+      return null;
+    };
+
+    for (const o of Array.isArray(existingOrders) ? existingOrders : []) {
+      const oBranch = String((o as any)?.branchCode || (o as any)?.branch_code || "CGR-TPT").trim();
+      const inv = String((o as any)?.invoiceNumber || (o as any)?.invoice_number || "").trim();
+      const created = String((o as any)?.createdAt || "");
+      const matchesDay = created.startsWith(dayKey) || inv.includes(`-${compactDate}-`);
+      if (oBranch === branchCode && matchesDay) {
+        const seqNum = extractSeqFromInvoice(inv);
+        if (seqNum) usedNumbers.add(seqNum);
+      }
+    }
+
+    try {
+      const rawDeleted = localStorage.getItem("cgr_deleted_order_keys_v1");
+      if (rawDeleted) {
+        const parsed = JSON.parse(rawDeleted);
+        if (Array.isArray(parsed)) {
+          for (const key of parsed) {
+            const s = String(key || "").trim();
+            if (s.startsWith(`${branchCode}-${compactDate}-`)) {
+              const seqNum = extractSeqFromInvoice(s);
+              if (seqNum) usedNumbers.add(seqNum);
+            }
+          }
+        }
+      }
+    } catch {}
+
+    let nextNo = 1;
+    for (const n of usedNumbers) {
+      if (n >= nextNo) nextNo = n + 1;
+    }
+
+    const existingInvoices = new Set(
+      (Array.isArray(existingOrders) ? existingOrders : []).map((o: any) =>
+        String(o?.invoiceNumber || o?.invoice_number || "").trim()
+      )
     );
-    return sameBranchDay.length + 1;
+    while (existingInvoices.has(`${branchCode}-${compactDate}-#${nextNo} (${String(nextNo).padStart(3, "0")})`)) {
+      nextNo += 1;
+    }
+
+    return nextNo;
   }
 
-  function handleConfirmPayment(
-    paymentMode: OrderRecord["paymentMode"],
-    paymentSplit: PaymentSplit,
-    _shouldPrint: boolean,
-    settledTotal?: number
-  ) {
-    const now = new Date();
-    const orderNo = getNextDailyOrderNo(now.toISOString());
-    const seq = String(orderNo).padStart(3, "0");
-    const finalTotal = typeof settledTotal === "number" ? settledTotal : Math.round(totals.grandTotal);
-    const roundOff = Number((finalTotal - totals.grandTotal).toFixed(2));
-    const record: OrderRecord = {
-      syncUuid:
-        typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
-          ? crypto.randomUUID()
-          : `uuid-${Date.now()}-${seq}`,
-      invoiceNumber: `${branchCode}-${now.toISOString().slice(0, 10).replace(/-/g, "")}-#${orderNo} (${seq})`,
-      branchCode,
-      cashierName,
-      orderType,
-      tableOrToken: tableOrToken.trim() || "T-01",
-      discount: totals.discount,
-      paymentMode,
-      paymentSplit,
-      subtotal: totals.subtotal,
-      deliveryCharge: totals.deliveryCharge,
-      cgst: totals.cgst,
-      sgst: totals.sgst,
-      roundOff,
-      grandTotal: finalTotal,
-      lines: cart,
-      createdAt: now.toISOString()
-    };
-    onOrderSaved(record);
+    function handleConfirmPayment(
+      paymentMode: OrderRecord["paymentMode"],
+      paymentSplit: PaymentSplit,
+      _shouldPrint: boolean,
+      settledTotal?: number
+    ) {
+      const now = new Date();
+      const orderNo = getNextDailyOrderNo(now.toISOString());
+      const seq = String(orderNo).padStart(3, "0");
+      const finalTotal = typeof settledTotal === "number" ? settledTotal : Math.round(totals.grandTotal);
+      const roundOff = Number((finalTotal - totals.grandTotal).toFixed(2));
+      const record: OrderRecord = {
+        syncUuid:
+          typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+            ? crypto.randomUUID()
+            : `uuid--`,
+        invoiceNumber: `--# ()`,
+        branchCode,
+        cashierName,
+        orderType,
+        tableOrToken: tableOrToken.trim() || "T-01",
+        discount: totals.discount,
+        paymentMode,
+        paymentSplit,
+        subtotal: totals.subtotal,
+        deliveryCharge: totals.deliveryCharge,
+        cgst: totals.cgst,
+        sgst: totals.sgst,
+        roundOff,
+        grandTotal: finalTotal,
+        createdAt: now.toISOString(),
+        lines: cart.map((c) => ({ ...c }))
+      };
+      onOrderSaved(record);
     setCart([]);
     setDiscount(0);
     setPayOpen(false);
