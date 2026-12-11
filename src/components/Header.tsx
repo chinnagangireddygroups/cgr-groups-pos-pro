@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { StaffUser } from "../types";
 
 interface Props {
@@ -114,17 +114,61 @@ export function Header({
   );
 }
 
+function getNextScheduledSync(nowDate: Date): { label: string; slotKey: string; diffMs: number } {
+  const candidates: Array<{ label: string; hour: number; minute: number; slot: string }> = [
+    { label: "11:59 AM", hour: 11, minute: 59, slot: "1159" },
+    { label: "10:59 PM", hour: 22, minute: 59, slot: "2259" },
+  ];
+
+  for (const c of candidates) {
+    const target = new Date(nowDate);
+    target.setHours(c.hour, c.minute, 0, 0);
+    if (target.getTime() > nowDate.getTime()) {
+      const y = target.getFullYear();
+      const m = String(target.getMonth() + 1).padStart(2, "0");
+      const d = String(target.getDate()).padStart(2, "0");
+      return {
+        label: c.label,
+        slotKey: `${y}-${m}-${d}-${c.slot}`,
+        diffMs: target.getTime() - nowDate.getTime(),
+      };
+    }
+  }
+
+  const tomorrowFirst = new Date(nowDate);
+  tomorrowFirst.setDate(tomorrowFirst.getDate() + 1);
+  tomorrowFirst.setHours(11, 59, 0, 0);
+  const y = tomorrowFirst.getFullYear();
+  const m = String(tomorrowFirst.getMonth() + 1).padStart(2, "0");
+  const d = String(tomorrowFirst.getDate()).padStart(2, "0");
+  return {
+    label: "11:59 AM",
+    slotKey: `${y}-${m}-${d}-1159`,
+    diffMs: tomorrowFirst.getTime() - nowDate.getTime(),
+  };
+}
+
+function formatCountdown(ms: number): string {
+  const totalSec = Math.max(0, Math.floor(ms / 1000));
+  const hrs = Math.floor(totalSec / 3600);
+  const mins = Math.floor((totalSec % 3600) / 60);
+  const secs = totalSec % 60;
+  return `${String(hrs).padStart(2, "0")}:${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+}
+
 function UpdateAllDevicesButton() {
   const [syncing, setSyncing] = useState(false);
   const [justUpdated, setJustUpdated] = useState(false);
+  const [nowTick, setNowTick] = useState<Date>(() => new Date());
 
-  const handleClick = async () => {
+  const performSync = async (showAlert: boolean) => {
     if (syncing) return;
     const getSnap = (window as any).__CGR_GET_STORE__;
     const pushFn = (window as any).__CGR_PUSH_ALL_DEVICES__;
+    const pullFn = (window as any).__CGR_PULL_ALL_DEVICES__;
     const snap = typeof getSnap === "function" ? getSnap() : null;
     if (typeof pushFn !== "function" || !snap) {
-      alert("Sync bridge is not ready yet. Please refresh the page.");
+      if (showAlert) alert("Sync bridge is not ready yet. Please refresh the page.");
       return;
     }
 
@@ -132,11 +176,16 @@ function UpdateAllDevicesButton() {
     setJustUpdated(false);
     try {
       const ok = await pushFn(snap);
+      if (typeof pullFn === "function") {
+        await pullFn();
+      }
       if (ok) {
         setJustUpdated(true);
-        setTimeout(() => setJustUpdated(false), 2500);
-        alert("Updated menu, bills, branches, PINs & expenses across all devices!");
-      } else {
+        window.setTimeout(() => setJustUpdated(false), 2500);
+        if (showAlert) {
+          alert("Updated menu, bills, branches, PINs & expenses across all devices!");
+        }
+      } else if (showAlert) {
         alert("Could not reach Google Drive sync endpoint.");
       }
     } finally {
@@ -144,43 +193,93 @@ function UpdateAllDevicesButton() {
     }
   };
 
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      const current = new Date();
+      setNowTick(current);
+
+      const h = current.getHours();
+      const min = current.getMinutes();
+      const is1159Am = h === 11 && min === 59;
+      const is1059Pm = h === 22 && min === 59;
+      if (is1159Am || is1059Pm) {
+        const y = current.getFullYear();
+        const m = String(current.getMonth() + 1).padStart(2, "0");
+        const d = String(current.getDate()).padStart(2, "0");
+        const slot = is1159Am ? "1159" : "2259";
+        const runKey = `cgr_auto_sync_${y}-${m}-${d}-${slot}`;
+        try {
+          if (!localStorage.getItem(runKey)) {
+            localStorage.setItem(runKey, "done");
+            void performSync(false);
+          }
+        } catch {
+          void performSync(false);
+        }
+      }
+    }, 1000);
+
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const nextSchedule = getNextScheduledSync(nowTick);
+
   return (
-    <button
-      type="button"
-      disabled={syncing}
-      onClick={handleClick}
-      title="Sync menu, bills, branches, staff PINs & expenses across all devices"
-      style={{
-        backgroundColor: justUpdated ? "#14532d" : "#18181b",
-        color: justUpdated ? "#86efac" : "#f5d061",
-        border: justUpdated
-          ? "1px solid rgba(74, 222, 128, 0.45)"
-          : "1px solid rgba(245, 208, 97, 0.35)",
-        borderRadius: "8px",
-        padding: "6px 12px",
-        fontSize: "12px",
-        fontWeight: 600,
-        lineHeight: 1.2,
-        display: "inline-flex",
-        alignItems: "center",
-        gap: "7px",
-        cursor: syncing ? "wait" : "pointer",
-        whiteSpace: "nowrap",
-        flexShrink: 0,
-        opacity: syncing ? 0.7 : 1,
-      }}
-    >
-      <span
+    <div style={{ display: "inline-flex", alignItems: "center", gap: "6px", flexWrap: "wrap" }}>
+      <button
+        type="button"
+        disabled={syncing}
+        onClick={() => { void performSync(true); }}
+        title="Sync menu, bills, branches, staff PINs & expenses across all devices (Auto at 11:59 AM & 10:59 PM)"
         style={{
-          width: "7px",
-          height: "7px",
-          borderRadius: "9999px",
-          backgroundColor: syncing ? "#fbbf24" : justUpdated ? "#4ade80" : "#f5d061",
-          display: "inline-block",
+          backgroundColor: justUpdated ? "#14532d" : "#18181b",
+          color: justUpdated ? "#86efac" : "#f5d061",
+          border: justUpdated
+            ? "1px solid rgba(74, 222, 128, 0.45)"
+            : "1px solid rgba(245, 208, 97, 0.35)",
+          borderRadius: "8px",
+          padding: "6px 12px",
+          fontSize: "12px",
+          fontWeight: 600,
+          lineHeight: 1.2,
+          display: "inline-flex",
+          alignItems: "center",
+          gap: "7px",
+          cursor: syncing ? "wait" : "pointer",
+          whiteSpace: "nowrap",
           flexShrink: 0,
+          opacity: syncing ? 0.7 : 1,
         }}
-      />
-      <span>{syncing ? "Updating..." : justUpdated ? "Synced" : "Update All Devices"}</span>
-    </button>
+      >
+        <span
+          style={{
+            width: "7px",
+            height: "7px",
+            borderRadius: "9999px",
+            backgroundColor: syncing ? "#fbbf24" : justUpdated ? "#4ade80" : "#f5d061",
+            display: "inline-block",
+            flexShrink: 0,
+          }}
+        />
+        <span>{syncing ? "Updating..." : justUpdated ? "Synced" : "Update All Devices"}</span>
+      </button>
+      <span
+        title="Daily automatic sync runs at 11:59 AM and 10:59 PM plus online sync"
+        style={{
+          backgroundColor: "#111113",
+          color: "#d4d4d8",
+          border: "1px solid rgba(255, 255, 255, 0.14)",
+          borderRadius: "8px",
+          padding: "6px 9px",
+          fontSize: "11px",
+          fontWeight: 500,
+          lineHeight: 1.2,
+          whiteSpace: "nowrap",
+          fontVariantNumeric: "tabular-nums",
+        }}
+      >
+        {nextSchedule.label} in {formatCountdown(nextSchedule.diffMs)}
+      </span>
+    </div>
   );
 }

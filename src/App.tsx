@@ -225,6 +225,44 @@ export function App() {
   }
 
   useEffect(() => {
+    if (!getCloudSyncUrl()) return;
+
+    const runOnlineSync = async () => {
+      if (typeof navigator !== "undefined" && navigator.onLine === false) return;
+      const current = storeRef.current;
+      if (!current) return;
+      try {
+        await pushCloudSnapshot(current, false);
+        const remote = await pullCloudSnapshot();
+        if (remote && typeof remote === "object") {
+          setStore((prev) => {
+            const merged = mergeRemoteIntoLocal(prev, remote);
+            const normalized = { ...merged, menuItems: normalizeMenuPrices(merged.menuItems || []) };
+            saveLocalSnapshot(normalized);
+            return normalized;
+          });
+        }
+      } catch {}
+    };
+
+    const handleOnline = () => {
+      void runOnlineSync();
+    };
+
+    window.addEventListener("online", handleOnline);
+    const intervalId = window.setInterval(() => {
+      if (typeof navigator === "undefined" || navigator.onLine !== false) {
+        void runOnlineSync();
+      }
+    }, 30000);
+
+    return () => {
+      window.removeEventListener("online", handleOnline);
+      window.clearInterval(intervalId);
+    };
+  }, []);
+
+  useEffect(() => {
     let active = true;
 
     async function checkServer() {
