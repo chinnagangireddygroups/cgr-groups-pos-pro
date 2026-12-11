@@ -23,6 +23,7 @@ function resolveInvoice(order: any, idx: number): string {
 }
 
 export function OrdersRegister({ orders, branches = [], onReprint, onDeleteOrder }: Props) {
+  const [showAllRows, setShowAllRows] = useState(false);
   const now = new Date();
   const defaultDay = now.toISOString().slice(0, 10);
   const defaultMonth = now.toISOString().slice(0, 7);
@@ -178,7 +179,7 @@ export function OrdersRegister({ orders, branches = [], onReprint, onDeleteOrder
             </tr>
           </thead>
           <tbody>
-            {filtered.map(({ order: o, branch, invoice }) => (
+            {(showAllRows ? filtered : filtered.slice(0, 40)).map(({ order: o, branch, invoice }) => (
               <tr key={o.syncUuid || invoice} style={{ borderBottom: "1px solid #f1f5f9" }}>
                 <td className="font-mono-num" style={{ padding: "8px 6px", fontWeight: 600 }}>{invoice}</td>
                 <td className="font-mono-num" style={{ padding: "8px 6px" }}>{branch}</td>
@@ -213,7 +214,14 @@ export function OrdersRegister({ orders, branches = [], onReprint, onDeleteOrder
                 </td>
               </tr>
             ))}
-            {filtered.length === 0 && (
+            {!showAllRows && filtered.length > 40 && (
+        <div style={{ marginTop: 10, textAlign: "center" }}>
+          <button type="button" onClick={() => setShowAllRows(true)} className="pos-btn pos-btn-outline">
+            Show All {filtered.length} Orders
+          </button>
+        </div>
+      )}
+      {filtered.length === 0 && (
               <tr>
                 <td colSpan={7} style={{ textAlign: "center", padding: 24, color: "#64748b" }}>
                   No orders match this branch / period filter.

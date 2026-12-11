@@ -201,7 +201,21 @@ export function App() {
   if (typeof window !== "undefined") {
     (window as any).__CGR_GET_STORE__ = () => store;
     (window as any).__CGR_PUSH_ALL_DEVICES__ = async (snapshot: any) => {
-      const target = snapshot && typeof snapshot === "object" ? snapshot : store;
+      const rawBase = snapshot && typeof snapshot === "object" ? snapshot : store;
+      const mergedDeleted = Array.from(
+        new Set<string>([
+          ...Array.from(loadDeletedOrderKeys()),
+          ...(Array.isArray(rawBase?.deletedOrderKeys)
+            ? rawBase.deletedOrderKeys.map((k: any) => String(k || "").trim()).filter(Boolean)
+            : []),
+        ])
+      );
+      const deletedSet = new Set<string>(mergedDeleted);
+      const target = {
+        ...rawBase,
+        orders: (Array.isArray(rawBase?.orders) ? rawBase.orders : []).filter((o: any) => !isOrderDeleted(o, deletedSet)),
+        deletedOrderKeys: mergedDeleted,
+      };
       const saved = await pushCloudSnapshot(target, true);
       return Boolean(saved);
     };
