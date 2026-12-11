@@ -90,8 +90,8 @@ export function OrdersRegister({ orders, branches = [], onReprint, onDeleteOrder
   );
 
   return (
-    <div className="pos-card" style={{ padding: 18, touchAction: "pan-y" }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", marginBottom: 14 }}>
+    <div className="pos-card" style={{ padding: 14, maxWidth: "100%", overflowX: "clip", touchAction: "pan-y" }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10, flexWrap: "wrap", marginBottom: 12, maxWidth: "100%" }}>
         <div>
           <h3 style={{ margin: 0, fontWeight: 800 }}>
             Branch Orders ({filtered.length}) •{" "}

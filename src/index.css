@@ -516,3 +516,13 @@ font-size: 12.5px !important;
 .pos-dish-card {
   background: linear-gradient(180deg, #ffffff 0%, #fcfaf6 100%);
 }
+
+/* Mobile Branch Orders vertical scroll fix */
+@media (max-width: 767px) {
+  html, body, #root, main, .pos-card {
+    max-width: 100vw !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    touch-action: manipulation !important;
+  }
+}
