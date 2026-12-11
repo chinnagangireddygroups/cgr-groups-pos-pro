@@ -91,6 +91,12 @@ function loadDeletedOrderKeys(): Set<string> {
   }
 }
 
+function saveDeletedOrderKeys(set: Set<string>): void {
+  try {
+    localStorage.setItem(DELETED_ORDERS_STORAGE_KEY, JSON.stringify(Array.from(set)));
+  } catch {}
+}
+
 function recordDeletedOrderKeys(order: any): Set<string> {
   const set = loadDeletedOrderKeys();
   for (const k of getOrderKeys(order)) {
@@ -110,20 +116,30 @@ function isOrderDeleted(order: any, deletedSet: Set<string>): boolean {
 function mergeRemoteIntoLocal(prev: any, remote: any): any {
   if (!remote || typeof remote !== "object") return prev;
   const deletedKeys = loadDeletedOrderKeys();
+  if (Array.isArray(remote?.deletedOrderKeys)) {
+    for (const rk of remote.deletedOrderKeys) {
+      const cleaned = String(rk || "").trim();
+      if (cleaned) deletedKeys.add(cleaned);
+    }
+    saveDeletedOrderKeys(deletedKeys);
+  }
 
   const orderMap = new Map<string, any>();
+  const addOrder = (o: any) => {
+    if (!o || isOrderDeleted(o, deletedKeys)) return;
+    const keys = getOrderKeys(o);
+    const primaryKey = keys[0];
+    if (!primaryKey) return;
+    const matchedKey = keys.find((k) => orderMap.has(k)) || primaryKey;
+    const existing = orderMap.get(matchedKey);
+    orderMap.set(matchedKey, existing ? { ...existing, ...o } : o);
+  };
+
   for (const o of Array.isArray(prev?.orders) ? prev.orders : []) {
-    if (isOrderDeleted(o, deletedKeys)) continue;
-    const key = String(o?.syncUuid || o?.invoiceNumber || o?.id || "").trim();
-    if (key) orderMap.set(key, o);
+    addOrder(o);
   }
   for (const o of Array.isArray(remote?.orders) ? remote.orders : []) {
-    if (isOrderDeleted(o, deletedKeys)) continue;
-    const key = String(o?.syncUuid || o?.invoiceNumber || o?.id || "").trim();
-    if (key) {
-      const existing = orderMap.get(key);
-      orderMap.set(key, existing ? { ...existing, ...o } : o);
-    }
+    addOrder(o);
   }
 
   const nextMenuRaw =
@@ -144,6 +160,7 @@ function mergeRemoteIntoLocal(prev: any, remote: any): any {
     expenses: Array.isArray(remote.expenses) ? remote.expenses : prev.expenses,
     tallies: Array.isArray(remote.tallies) ? remote.tallies : prev.tallies,
     maintenanceLogs: Array.isArray(remote.maintenanceLogs) ? remote.maintenanceLogs : prev.maintenanceLogs,
+    deletedOrderKeys: Array.from(deletedKeys),
   };
 }
 
@@ -187,6 +204,17 @@ export function App() {
       const target = snapshot && typeof snapshot === "object" ? snapshot : store;
       const saved = await pushCloudSnapshot(target, true);
       return Boolean(saved);
+    };
+    (window as any).__CGR_PULL_ALL_DEVICES__ = async () => {
+      const remote = await pullCloudSnapshot();
+      if (!remote || typeof remote !== "object") return false;
+      setStore((prev) => {
+        const merged = mergeRemoteIntoLocal(prev, remote);
+        const normalized = { ...merged, menuItems: normalizeMenuPrices(merged.menuItems || []) };
+        saveLocalSnapshot(normalized);
+        return normalized;
+      });
+      return true;
     };
   }  if (typeof window !== "undefined") { }
   const storeRef = useRef<StoreSnapshot>(store);
@@ -556,6 +584,7 @@ export function App() {
       const updated: StoreSnapshot = {
         ...prev,
         orders: (prev.orders || []).filter((o) => !isOrderDeleted(o, deletedSet)),
+        deletedOrderKeys: Array.from(deletedSet),
       };
       saveLocalSnapshot(updated);
       if (getCloudSyncUrl() && (typeof navigator === "undefined" || navigator.onLine !== false)) {
