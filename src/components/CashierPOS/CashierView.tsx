@@ -163,7 +163,7 @@ export function CashierView({
           typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
             ? crypto.randomUUID()
             : `uuid--`,
-        invoiceNumber: `--# ()`,
+        invoiceNumber: `${branchCode}-${now.toISOString().slice(0, 10).replace(/-/g, "")}-#${orderNo} (${seq})`,
         branchCode,
         cashierName,
         orderType,
