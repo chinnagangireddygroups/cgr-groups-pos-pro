@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { BranchInfo, OrderRecord } from "../../types";
 
 interface Props {
@@ -24,6 +24,19 @@ function resolveInvoice(order: any, idx: number): string {
 
 export function OrdersRegister({ orders, branches = [], onReprint, onDeleteOrder }: Props) {
   const [showAllRows, setShowAllRows] = useState(false);
+  const [isMobile, setIsMobile] = useState<boolean>(() =>
+    typeof window !== "undefined" ? window.innerWidth < 768 : false
+  );
+
+  useEffect(() => {
+    const onResize = () => {
+      if (typeof window !== "undefined") {
+        setIsMobile(window.innerWidth < 768);
+      }
+    };
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
   const now = new Date();
   const defaultDay = now.toISOString().slice(0, 10);
   const defaultMonth = now.toISOString().slice(0, 7);
