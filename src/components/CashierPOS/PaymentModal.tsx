@@ -14,7 +14,7 @@ interface Props {
     shouldPrint: boolean,
     settledTotal?: number
   ) => void;
-  onZeroBill?: () => void;
+  onZeroBill?: (approval?: { approvedBy: string; approvedRole: string }) => void;
 }
 
 export function PaymentModal({
@@ -120,6 +120,9 @@ export function PaymentModal({
       return;
     }
 
+    const approverName = matchedApprover?.name || (matchesMasterAdmin ? "Master Admin" : "Manager/Admin");
+    const approverRole = matchedApprover?.role || "ADMIN";
+
     setConfirmPr(false);
     setApproverPin("");
     setPrError("");
@@ -127,9 +130,9 @@ export function PaymentModal({
     setUpi("0");
     setCard("0");
     if (onZeroBill) {
-      onZeroBill();
+      onZeroBill({ approvedBy: approverName, approvedRole: approverRole });
     } else {
-      onConfirm("CASH", { cash: 0, upi: 0, card: 0 }, true, 0);
+      onConfirm("PR", { cash: 0, upi: 0, card: 0 }, true, 0);
     }
   }
 

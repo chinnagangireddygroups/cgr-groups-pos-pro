@@ -184,7 +184,15 @@ export function OrdersRegister({ orders, branches = [], onReprint, onDeleteOrder
                 <td className="font-mono-num" style={{ padding: "8px 6px" }}>{branch}</td>
                 <td className="font-mono-num" style={{ padding: "8px 6px", color: "#475569" }}>{(o.createdAt || "").slice(0, 10)}</td>
                 <td style={{ padding: "8px 6px" }}>{o.orderType || "DINE_IN"}</td>
-                <td style={{ padding: "8px 6px" }}>{o.paymentMode || "CASH"}</td>
+                <td style={{ padding: "8px 6px" }}>
+  <div>{o.paymentMode || "CASH"}</div>
+  {(o.paymentMode === "PR" || (o as any).approvedBy) && (
+    <div style={{ fontSize: 11, color: "#047857", fontWeight: 600 }}>
+      Approved: {(o as any).approvedBy || "Manager/Admin"}
+      {(o as any).approvedRole ? ` (${(o as any).approvedRole})` : ""}
+    </div>
+  )}
+</td>
                 <td className="font-mono-num" style={{ padding: "8px 6px", fontWeight: 700 }}>₹{(Number(o.grandTotal) || 0).toFixed(2)}</td>
                 <td style={{ padding: "8px 6px" }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 6 }}>

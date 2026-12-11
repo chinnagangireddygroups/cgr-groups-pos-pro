@@ -46,7 +46,7 @@ export interface OrderRecord {
   orderType: "DINE_IN" | "TAKEAWAY" | "DELIVERY";
   tableOrToken: string;
   discount: number;
-  paymentMode: "CASH" | "UPI" | "CARD" | "SPLIT";
+  paymentMode: "CASH" | "UPI" | "CARD" | "SPLIT" | "PR";
   paymentSplit: PaymentSplit;
   subtotal: number;
   deliveryCharge?: number;
@@ -55,6 +55,8 @@ export interface OrderRecord {
   roundOff?: number;
   grandTotal: number;
   lines: CartLine[];
+  approvedBy?: string;
+  approvedRole?: string;
   createdAt: string;
 }
 
@@ -65,6 +67,8 @@ export interface ExpenseRecord {
   category: string;
   amount: number;
   paymentMode: "CASH" | "UPI" | "CARD";
+  approvedBy?: string;
+  approvedRole?: string;
   createdAt: string;
 }
 
@@ -76,6 +80,8 @@ export interface MaintenanceLog {
   photoDataUrl?: string;
   photoName?: string;
   loggedBy: string;
+  approvedBy?: string;
+  approvedRole?: string;
   createdAt: string;
 }
 

@@ -131,7 +131,7 @@ export function CashierView({
     setPayOpen(false);
   }
 
-  function handleZeroBill() {
+  function handleZeroBill(approval?: { approvedBy: string; approvedRole: string }) {
     const now = new Date();
     const orderNo = getNextDailyOrderNo(now.toISOString());
     const seq = String(orderNo).padStart(3, "0");
@@ -150,7 +150,7 @@ export function CashierView({
       orderType,
       tableOrToken: tableOrToken.trim() || "T-01",
       discount: 0,
-      paymentMode: "CASH",
+      paymentMode: "PR",
       paymentSplit: { cash: 0, upi: 0, card: 0 },
       subtotal: 0,
       deliveryCharge: 0,
@@ -159,7 +159,9 @@ export function CashierView({
       roundOff: 0,
       grandTotal: 0,
       lines: zeroLines,
-      createdAt: now.toISOString()
+      createdAt: now.toISOString(),
+      approvedBy: approval?.approvedBy || "Approved",
+      approvedRole: approval?.approvedRole || "MANAGER/ADMIN"
     };
     onOrderSaved(record);
     setCart([]);

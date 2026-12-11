@@ -110,6 +110,12 @@ export function ReceiptModal({ order, brand, onClose }: Props) {
               Type: {order.orderType} ({order.tableOrToken})
             </div>
             {docType === "BILL" && <div>Mode: {order.paymentMode}</div>}
+{docType === "BILL" && (order.paymentMode === "PR" || (order as any).approvedBy) && (
+  <div style={{ fontSize: 11, fontWeight: 600 }}>
+    Approved by: {(order as any).approvedBy || "Manager/Admin"}
+    {(order as any).approvedRole ? ` (${(order as any).approvedRole})` : ""}
+  </div>
+)}
             <div>Staff: {order.cashierName}</div>
             <div>Time: {(order.createdAt || "").replace("T", " ").slice(0, 19)}</div>
           </div>
