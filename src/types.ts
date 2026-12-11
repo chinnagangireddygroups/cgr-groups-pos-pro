@@ -115,4 +115,5 @@ export interface StoreSnapshot {
   expenses: ExpenseRecord[];
   maintenanceLogs: MaintenanceLog[];
   tallyReports: DayTallyReport[];
+  deletedOrderKeys?: string[];
 }
