@@ -77,7 +77,7 @@ export function OrdersRegister({ orders, branches = [], onReprint, onDeleteOrder
   );
 
   return (
-    <div className="pos-card" style={{ padding: 18 }}>
+    <div className="pos-card" style={{ padding: 18, touchAction: "pan-y" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", marginBottom: 14 }}>
         <div>
           <h3 style={{ margin: 0, fontWeight: 800 }}>
