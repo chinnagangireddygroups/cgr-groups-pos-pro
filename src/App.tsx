@@ -66,15 +66,59 @@ async function loadRepoSnapshotJson() {
   }
   return null;
 }
+const DELETED_ORDERS_STORAGE_KEY = "cgr_deleted_order_keys_v1";
+
+function getOrderKeys(order: any): string[] {
+  const keys = [
+    String(order?.syncUuid || "").trim(),
+    String(order?.invoiceNumber || "").trim(),
+    String(order?.invoice_number || "").trim(),
+    String(order?.id || "").trim(),
+    String(order?.order_id || "").trim(),
+  ].filter(Boolean);
+  return Array.from(new Set(keys));
+}
+
+function loadDeletedOrderKeys(): Set<string> {
+  try {
+    const raw = localStorage.getItem(DELETED_ORDERS_STORAGE_KEY);
+    if (!raw) return new Set<string>();
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return new Set<string>();
+    return new Set<string>(parsed.map((k) => String(k || "").trim()).filter(Boolean));
+  } catch {
+    return new Set<string>();
+  }
+}
+
+function recordDeletedOrderKeys(order: any): Set<string> {
+  const set = loadDeletedOrderKeys();
+  for (const k of getOrderKeys(order)) {
+    set.add(k);
+  }
+  try {
+    localStorage.setItem(DELETED_ORDERS_STORAGE_KEY, JSON.stringify(Array.from(set)));
+  } catch {}
+  return set;
+}
+
+function isOrderDeleted(order: any, deletedSet: Set<string>): boolean {
+  if (!order || deletedSet.size === 0) return false;
+  return getOrderKeys(order).some((k) => deletedSet.has(k));
+}
+
 function mergeRemoteIntoLocal(prev: any, remote: any): any {
   if (!remote || typeof remote !== "object") return prev;
+  const deletedKeys = loadDeletedOrderKeys();
 
   const orderMap = new Map<string, any>();
   for (const o of Array.isArray(prev?.orders) ? prev.orders : []) {
+    if (isOrderDeleted(o, deletedKeys)) continue;
     const key = String(o?.syncUuid || o?.invoiceNumber || o?.id || "").trim();
     if (key) orderMap.set(key, o);
   }
   for (const o of Array.isArray(remote?.orders) ? remote.orders : []) {
+    if (isOrderDeleted(o, deletedKeys)) continue;
     const key = String(o?.syncUuid || o?.invoiceNumber || o?.id || "").trim();
     if (key) {
       const existing = orderMap.get(key);
@@ -504,10 +548,21 @@ export function App() {
   }
 
   function handleDeleteOrder(target: OrderRecord) {
-    const updated = { ...store, orders: store.orders.filter((o) => o.syncUuid !== target.syncUuid) };
-    saveLocalSnapshot(updated);
-    setStore(updated);
-    setReceiptOrder((curr) => (curr?.syncUuid === target.syncUuid ? null : curr));
+    const deletedSet = recordDeletedOrderKeys(target);
+    const nextQueue = getOfflineQueue().filter((item: any) => !isOrderDeleted(item?.order || item, deletedSet));
+    setOfflineQueue(nextQueue);
+
+    setStore((prev) => {
+      const updated: StoreSnapshot = {
+        ...prev,
+        orders: (prev.orders || []).filter((o) => !isOrderDeleted(o, deletedSet)),
+      };
+      saveLocalSnapshot(updated);
+      if (getCloudSyncUrl() && (typeof navigator === "undefined" || navigator.onLine !== false)) {
+        void pushCloudSnapshot(updated, true);
+      }
+      return updated;
+    });
     setBanner(`Deleted bill ${target.invoiceNumber}.`);
   }
 
