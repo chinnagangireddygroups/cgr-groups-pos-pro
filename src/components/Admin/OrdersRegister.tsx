@@ -16,6 +16,20 @@ function resolveBranch(order: any): string {
   return "CGR-TPT";
 }
 
+function resolveEmployee(order: any): string {
+  const direct = String(order?.cashierName || order?.cashier_name || "").trim();
+  if (direct) return direct;
+  const inv = String(order?.invoiceNumber || order?.invoice_number || "").trim();
+  const match = inv.match(/-\d{8}-([A-Z0-9_]+)-#\d+/i);
+  if (match && match[1]) {
+    const tag = match[1].toUpperCase();
+    if (tag === "C1") return "Counter Cashier 1";
+    if (tag === "C2") return "Counter Cashier 2";
+    return tag.replace(/_/g, " ");
+  }
+  return "Unassigned";
+}
+
 function resolveInvoice(order: any, idx: number): string {
   const inv = String(order?.invoiceNumber || order?.invoice_number || order?.order_id || "").trim();
   if (inv && inv.toLowerCase() !== "undefined" && inv.toLowerCase() !== "null") return inv;
@@ -47,6 +61,7 @@ export function OrdersRegister({ orders, branches = [], onReprint, onDeleteOrder
   const [monthValue, setMonthValue] = useState(defaultMonth);
   const [yearValue, setYearValue] = useState(defaultYear);
   const [branchFilter, setBranchFilter] = useState("ALL");
+  const [employeeFilter, setEmployeeFilter] = useState("ALL");
   const [q, setQ] = useState("");
 
   const branchOptions = useMemo(() => {
@@ -58,17 +73,28 @@ export function OrdersRegister({ orders, branches = [], onReprint, onDeleteOrder
     return ["ALL", ...Array.from(codes)];
   }, [branches, orders]);
 
+  const employeeOptions = useMemo(() => {
+    const names = new Set<string>();
+    orders.forEach((o) => {
+      const emp = resolveEmployee(o);
+      if (emp) names.add(emp);
+    });
+    return ["ALL", ...Array.from(names)];
+  }, [orders]);
+
   const filtered = useMemo(() => {
     return orders
       .map((o, idx) => ({
         order: o,
         idx,
         branch: resolveBranch(o),
+        employee: resolveEmployee(o),
         invoice: resolveInvoice(o, idx)
       }))
       .reverse()
-      .filter(({ order: o, branch, invoice }) => {
+      .filter(({ order: o, branch, employee, invoice }) => {
         if (branchFilter !== "ALL" && branch !== branchFilter) return false;
+        if (employeeFilter !== "ALL" && employee !== employeeFilter) return false;
         const iso = o.createdAt || "";
         if (period === "DAY" && !iso.startsWith(dayValue)) return false;
         if (period === "MONTH" && !iso.startsWith(monthValue)) return false;
@@ -79,10 +105,11 @@ export function OrdersRegister({ orders, branches = [], onReprint, onDeleteOrder
         return (
           invoice.toLowerCase().includes(s) ||
           branch.toLowerCase().includes(s) ||
+          employee.toLowerCase().includes(s) ||
           (o.cashierName || "").toLowerCase().includes(s)
         );
       });
-  }, [orders, branchFilter, period, dayValue, monthValue, yearValue, q]);
+  }, [orders, branchFilter, employeeFilter, period, dayValue, monthValue, yearValue, q]);
 
   const totalAmount = useMemo(
     () => filtered.reduce((sum, entry) => sum + (Number(entry.order.grandTotal) || 0), 0),
@@ -175,6 +202,28 @@ export function OrdersRegister({ orders, branches = [], onReprint, onDeleteOrder
               </button>
             );
           })}
+
+          <span style={{ fontSize: 12, fontWeight: 600, color: "#475569", marginLeft: 6 }}>Employee:</span>
+          {employeeOptions.map((emp) => {
+            const active = employeeFilter === emp;
+            return (
+              <button
+                type="button"
+                key={emp}
+                onClick={() => setEmployeeFilter(emp)}
+                className="pos-btn"
+                style={{
+                  padding: "5px 11px",
+                  fontSize: 11.5,
+                  background: active ? "#0f172a" : "#f1f5f9",
+                  color: active ? "#ffffff" : "#1e293b",
+                  borderColor: active ? "#0f172a" : "#cbd5e1"
+                }}
+              >
+                {emp === "ALL" ? "All Employees" : emp}
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -184,7 +233,7 @@ export function OrdersRegister({ orders, branches = [], onReprint, onDeleteOrder
             <tr style={{ borderBottom: "1px solid #e2e8f0", textAlign: "left", color: "#64748b" }}>
               <th style={{ padding: "8px 6px" }}>Invoice</th>
               <th style={{ padding: "8px 6px" }}>Branch</th>
-              <th style={{ padding: "8px 6px" }}>Date</th>
+              <th style={{ padding: "8px 6px" }}>Employee</th><th style={{ padding: "8px 6px" }}>Date</th>
               <th style={{ padding: "8px 6px" }}>Type</th>
               <th style={{ padding: "8px 6px" }}>Payment</th>
               <th style={{ padding: "8px 6px" }}>Total</th>
@@ -192,10 +241,10 @@ export function OrdersRegister({ orders, branches = [], onReprint, onDeleteOrder
             </tr>
           </thead>
           <tbody>
-            {(showAllRows ? filtered : filtered.slice(0, 40)).map(({ order: o, branch, invoice }) => (
+            {(showAllRows ? filtered : filtered.slice(0, 40)).map(({ order: o, branch, employee, invoice }) => (
               <tr key={o.syncUuid || invoice} style={{ borderBottom: "1px solid #f1f5f9" }}>
                 <td className="font-mono-num" style={{ padding: "8px 6px", fontWeight: 600 }}>{invoice}</td>
-                <td className="font-mono-num" style={{ padding: "8px 6px" }}>{branch}</td>
+                <td className="font-mono-num" style={{ padding: "8px 6px" }}>{branch}</td><td style={{ padding: "8px 6px", fontWeight: 600, color: "#1e293b" }}>{employee}</td>
                 <td className="font-mono-num" style={{ padding: "8px 6px", color: "#475569" }}>{(o.createdAt || "").slice(0, 10)}</td>
                 <td style={{ padding: "8px 6px" }}>{o.orderType || "DINE_IN"}</td>
                 <td style={{ padding: "8px 6px" }}>
