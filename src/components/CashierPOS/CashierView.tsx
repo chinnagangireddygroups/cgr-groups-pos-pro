@@ -84,43 +84,33 @@ export function CashierView({
     };
   }, [cart, discount, discountType, orderType]);
 
-  function getDeviceToken(): string {
-    try {
-      const key = "cgr_device_tag";
-      const existing = String(localStorage.getItem(key) || "")
-        .toUpperCase()
-        .replace(/[^A-Z0-9]/g, "")
-        .slice(0, 8);
-      if (existing) return existing;
-      const generated = `D${Math.random().toString(36).slice(2, 5).toUpperCase()}`;
-      localStorage.setItem(key, generated);
-      return generated;
-    } catch {
-      return "DEV";
-    }
-  }
+  function getCashierCode(name: string): string {
+    const raw = String(name || "").trim();
+    const upper = raw.toUpperCase();
+    if (/COUNTER\s*CASHIER\s*1\b|^C1\b/.test(upper)) return "C1";
+    if (/COUNTER\s*CASHIER\s*2\b|^C2\b/.test(upper)) return "C2";
+    if (/TIRUPATI\s*BRANCH\s*MANAGER/.test(upper)) return "MGR_TPT";
+    if (/BENGALURU\s*BRANCH\s*MANAGER/.test(upper)) return "MGR_BLR";
+    if (/FOUNDER|ADMIN/.test(upper)) return "ADMIN";
 
-  function getEmployeeToken(name: string): string {
-    const cleaned = String(name || "")
-      .toUpperCase()
+    const cleaned = upper
       .replace(/[^A-Z0-9]+/g, "_")
       .replace(/^_+|_+$/g, "")
-      .slice(0, 14);
+      .slice(0, 20);
     return cleaned || "STAFF";
   }
 
   function formatInvoiceCode(
     bCode: string,
     compactDate: string,
-    deviceToken: string,
-    empToken: string,
+    cashierCode: string,
     num: number
   ): string {
     const padded = String(num).padStart(3, "0");
-    return `${bCode}-${compactDate}-${deviceToken}-${empToken}-#${num} (${padded})`;
+    return `${bCode}-${compactDate}-${cashierCode}-#${num} (${padded})`;
   }
 
-  function getNextDailyOrderNo(dateIso: string, deviceToken: string, empToken: string): number {
+  function getNextDailyOrderNo(dateIso: string, cashierCode: string): number {
     const dayKey = dateIso.slice(0, 10);
     const compactDate = dayKey.replace(/-/g, "");
     const usedNumbers = new Set<number>();
@@ -144,12 +134,9 @@ export function CashierView({
       const inv = String((o as any)?.invoiceNumber || (o as any)?.invoice_number || "").trim();
       const created = String((o as any)?.createdAt || "");
       const matchesDay = created.startsWith(dayKey) || inv.includes(`-${compactDate}-`);
-      const oEmp = getEmployeeToken(String((o as any)?.cashierName || (o as any)?.cashier_name || ""));
-      const matchesActor =
-        inv.includes(`-${deviceToken}-${empToken}-`) ||
-        inv.includes(`-${empToken}-`) ||
-        oEmp === empToken;
-      if (oBranch === branchCode && matchesDay && matchesActor) {
+      const oCode = getCashierCode(String((o as any)?.cashierName || (o as any)?.cashier_name || ""));
+      const matchesCashier = inv.includes(`-${cashierCode}-#`) || oCode === cashierCode;
+      if (oBranch === branchCode && matchesDay && matchesCashier) {
         const seqNum = extractSeqFromInvoice(inv);
         if (seqNum) usedNumbers.add(seqNum);
       }
@@ -181,13 +168,12 @@ export function CashierView({
         String(o?.invoiceNumber || o?.invoice_number || "").trim()
       )
     );
-    while (existingInvoices.has(formatInvoiceCode(branchCode, compactDate, deviceToken, empToken, nextNo))) {
+    while (existingInvoices.has(formatInvoiceCode(branchCode, compactDate, cashierCode, nextNo))) {
       nextNo += 1;
     }
 
     return nextNo;
   }
-
     function handleConfirmPayment(
       paymentMode: OrderRecord["paymentMode"],
       paymentSplit: PaymentSplit,
@@ -195,10 +181,9 @@ export function CashierView({
       settledTotal?: number
     ) {
       const now = new Date();
-      const deviceToken = getDeviceToken();
-      const empToken = getEmployeeToken(cashierName);
+      const cashierCode = getCashierCode(cashierName);
       const compactDay = now.toISOString().slice(0, 10).replace(/-/g, "");
-      const orderNo = getNextDailyOrderNo(now.toISOString(), deviceToken, empToken);
+      const orderNo = getNextDailyOrderNo(now.toISOString(), cashierCode);
       const seq = String(orderNo).padStart(3, "0");
       const finalTotal = typeof settledTotal === "number" ? settledTotal : Math.round(totals.grandTotal);
       const roundOff = Number((finalTotal - totals.grandTotal).toFixed(2));
@@ -207,7 +192,7 @@ export function CashierView({
           typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
             ? crypto.randomUUID()
             : `uuid--`,
-        invoiceNumber: formatInvoiceCode(branchCode, compactDay, deviceToken, empToken, orderNo),
+        invoiceNumber: formatInvoiceCode(branchCode, compactDay, cashierCode, orderNo),
         branchCode,
         cashierName,
         orderType,
@@ -232,10 +217,9 @@ export function CashierView({
 
   function handleZeroBill(approval?: { approvedBy: string; approvedRole: string }) {
     const now = new Date();
-      const deviceToken = getDeviceToken();
-      const empToken = getEmployeeToken(cashierName);
+      const cashierCode = getCashierCode(cashierName);
       const compactDay = now.toISOString().slice(0, 10).replace(/-/g, "");
-      const orderNo = getNextDailyOrderNo(now.toISOString(), deviceToken, empToken);
+      const orderNo = getNextDailyOrderNo(now.toISOString(), cashierCode);
       const seq = String(orderNo).padStart(3, "0");
     const zeroLines = cart.map((line) => ({
       ...line,
@@ -246,7 +230,7 @@ export function CashierView({
         typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
           ? crypto.randomUUID()
           : `uuid-${Date.now()}-${seq}`,
-      invoiceNumber: formatInvoiceCode(branchCode, compactDay, deviceToken, empToken, orderNo),
+      invoiceNumber: formatInvoiceCode(branchCode, compactDay, cashierCode, orderNo),
       branchCode,
       cashierName,
       orderType,
