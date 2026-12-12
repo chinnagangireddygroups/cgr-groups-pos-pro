@@ -340,7 +340,7 @@ export function App() {
       if (typeof navigator === "undefined" || navigator.onLine !== false) {
         void runOnlineSync();
       }
-    }, 30000);
+    }, 5000);
 
     return () => {
       window.removeEventListener("online", handleOnline);
