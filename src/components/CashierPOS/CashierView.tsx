@@ -87,8 +87,10 @@ export function CashierView({
   function getCashierCode(name: string): string {
     const raw = String(name || "").trim();
     const upper = raw.toUpperCase();
-    if (/COUNTER\s*CASHIER\s*1\b|^C1\b/.test(upper)) return "C1";
-    if (/COUNTER\s*CASHIER\s*2\b|^C2\b/.test(upper)) return "C2";
+
+    // Preserve explicit C1 / C2 counter tags even if renamed (e.g., "Cashier 1 - Ravi" or "C2 Priya")
+    if (/(?:^|[\s\-_/])(?:COUNTER\s*)?CASHIER\s*1\b|^C1(?:\b|[\s\-_])/.test(upper)) return "C1";
+    if (/(?:^|[\s\-_/])(?:COUNTER\s*)?CASHIER\s*2\b|^C2(?:\b|[\s\-_])/.test(upper)) return "C2";
     if (/TIRUPATI\s*BRANCH\s*MANAGER/.test(upper)) return "MGR_TPT";
     if (/BENGALURU\s*BRANCH\s*MANAGER/.test(upper)) return "MGR_BLR";
     if (/FOUNDER|ADMIN/.test(upper)) return "ADMIN";
@@ -96,7 +98,7 @@ export function CashierView({
     const cleaned = upper
       .replace(/[^A-Z0-9]+/g, "_")
       .replace(/^_+|_+$/g, "")
-      .slice(0, 20);
+      .slice(0, 18);
     return cleaned || "STAFF";
   }
 
@@ -129,38 +131,29 @@ export function CashierView({
       return null;
     };
 
+    const hasExplicitCashierSegment = (inv: string): boolean =>
+      new RegExp(`^[^-]+-\\d{8}-[A-Z0-9_]+-#\\d+`).test(inv);
+
     for (const o of Array.isArray(existingOrders) ? existingOrders : []) {
       const oBranch = String((o as any)?.branchCode || (o as any)?.branch_code || "CGR-TPT").trim();
       const inv = String((o as any)?.invoiceNumber || (o as any)?.invoice_number || "").trim();
       const created = String((o as any)?.createdAt || "");
       const matchesDay = created.startsWith(dayKey) || inv.includes(`-${compactDate}-`);
+      if (oBranch !== branchCode || !matchesDay) continue;
+
+      const taggedInInv = inv.includes(`-${cashierCode}-#`);
       const oCode = getCashierCode(String((o as any)?.cashierName || (o as any)?.cashier_name || ""));
-      const matchesCashier = inv.includes(`-${cashierCode}-#`) || oCode === cashierCode;
-      if (oBranch === branchCode && matchesDay && matchesCashier) {
+      const matchesCashier = taggedInInv || (!hasExplicitCashierSegment(inv) && oCode === cashierCode);
+
+      if (matchesCashier) {
         const seqNum = extractSeqFromInvoice(inv);
         if (seqNum) usedNumbers.add(seqNum);
       }
     }
 
-    try {
-      const rawDeleted = localStorage.getItem("cgr_deleted_order_keys_v1");
-      if (rawDeleted) {
-        const parsed = JSON.parse(rawDeleted);
-        if (Array.isArray(parsed)) {
-          for (const key of parsed) {
-            const s = String(key || "").trim();
-            if (s.startsWith(`${branchCode}-${compactDate}-`)) {
-              const seqNum = extractSeqFromInvoice(s);
-              if (seqNum) usedNumbers.add(seqNum);
-            }
-          }
-        }
-      }
-    } catch {}
-
     let nextNo = 1;
-    for (const n of usedNumbers) {
-      if (n >= nextNo) nextNo = n + 1;
+    while (usedNumbers.has(nextNo)) {
+      nextNo += 1;
     }
 
     const existingInvoices = new Set(
