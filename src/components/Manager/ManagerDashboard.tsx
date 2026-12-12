@@ -15,6 +15,11 @@ interface Props {
 
 type ManagerTab = "MENU" | "EXPENSE" | "EMPLOYEES" | "MAINTENANCE" | "TALLY";
 
+function safeNum(v: any, fallback = 0): number {
+  const n = Number(v);
+  return Number.isFinite(n) ? n : fallback;
+}
+
 export function ManagerDashboard({
   store,
   branchCode,
@@ -248,7 +253,7 @@ export function ManagerDashboard({
                       {e.category} • {e.paymentMode} • <span className="font-mono-num">{(e.createdAt || "").slice(0, 10)}</span>
                     </div>
                   </div>
-                  <strong className="font-mono-num" style={{ color: "#b91c1c" }}>-₹{e.amount.toFixed(2)}</strong>
+                  <strong className="font-mono-num" style={{ color: "#b91c1c" }}>-₹{safeNum(e?.amount, 0).toFixed(2)}</strong>
                 </div>
               ))}
               {branchExpenses.length === 0 && <div style={{ color: "#64748b", fontSize: 13 }}>No expenses logged for {branchCode}.</div>}
@@ -439,19 +444,19 @@ export function ManagerDashboard({
             </div>
             <div style={{ padding: 12, borderRadius: 10, background: "#f8fafc", border: "1px solid #e2e8f0" }}>
               <div style={{ fontSize: 12, color: "#64748b" }}>Cash Sales</div>
-              <strong className="font-mono-num" style={{ fontSize: 18 }}>₹{dayTallySummary.cashSales.toFixed(2)}</strong>
+              <strong className="font-mono-num" style={{ fontSize: 18 }}>₹{safeNum(dayTallySummary.cashSales, 0).toFixed(2)}</strong>
             </div>
             <div style={{ padding: 12, borderRadius: 10, background: "#f8fafc", border: "1px solid #e2e8f0" }}>
               <div style={{ fontSize: 12, color: "#64748b" }}>UPI Sales</div>
-              <strong className="font-mono-num" style={{ fontSize: 18 }}>₹{dayTallySummary.upiSales.toFixed(2)}</strong>
+              <strong className="font-mono-num" style={{ fontSize: 18 }}>₹{safeNum(dayTallySummary.upiSales, 0).toFixed(2)}</strong>
             </div>
             <div style={{ padding: 12, borderRadius: 10, background: "#f8fafc", border: "1px solid #e2e8f0" }}>
               <div style={{ fontSize: 12, color: "#64748b" }}>Expenses</div>
-              <strong className="font-mono-num" style={{ fontSize: 18, color: "#b91c1c" }}>-₹{dayTallySummary.expensesTotal.toFixed(2)}</strong>
+              <strong className="font-mono-num" style={{ fontSize: 18, color: "#b91c1c" }}>-₹{safeNum(dayTallySummary.expensesTotal, 0).toFixed(2)}</strong>
             </div>
             <div style={{ padding: 12, borderRadius: 10, background: "#f0fdf4", border: "1px solid #bbf7d0" }}>
               <div style={{ fontSize: 12, color: "#15803d" }}>Net Cash Expected</div>
-              <strong className="font-mono-num" style={{ fontSize: 18, color: "#15803d" }}>₹{dayTallySummary.netCashExpected.toFixed(2)}</strong>
+              <strong className="font-mono-num" style={{ fontSize: 18, color: "#15803d" }}>₹{safeNum(dayTallySummary.netCashExpected, 0).toFixed(2)}</strong>
             </div>
           </div>
 
@@ -465,7 +470,7 @@ export function ManagerDashboard({
                 step="0.01"
                 value={actualCashInput}
                 onChange={(e) => setActualCashInput(e.target.value)}
-                placeholder={dayTallySummary.netCashExpected.toFixed(2)}
+                placeholder={safeNum(dayTallySummary.netCashExpected, 0).toFixed(2)}
                 className="pos-input font-mono-num"
                 style={{ width: "100%" }}
               />
@@ -487,7 +492,7 @@ export function ManagerDashboard({
                   fontSize: 13.5
                 }}
               >
-                ₹{missingAmount.toFixed(2)}
+                ₹{safeNum(missingAmount, 0).toFixed(2)}
               </div>
             </div>
 
