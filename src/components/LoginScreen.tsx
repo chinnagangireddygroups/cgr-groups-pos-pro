@@ -51,7 +51,7 @@ export function LoginScreen({ store, brand, branches, staff, onSuccess, onLogin 
   );
 
   const isAdmin = role === "ADMIN";
-  const isCashierLocked = role === "CASHIER" && Boolean(activeCard?.branchCode);
+  const isCashierLocked = false;
 
   function handleStaffChange(nextId: string) {
     setSelectedStaffId(nextId);
