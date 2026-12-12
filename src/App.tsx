@@ -556,11 +556,96 @@ export function App() {
     void pushFullState(updated);
   }
 
-  async function handleOrderSaved(record: OrderRecord) {
-    const updatedStore: StoreSnapshot = { ...store, orders: [...store.orders, record] };
-    saveLocalSnapshot(updatedStore);
-    setStore(updatedStore);
-    setReceiptOrder(record);
+  function normalizeDailyOrderSequences(orders: any[]): any[] {
+  if (!Array.isArray(orders) || orders.length === 0) return [];
+  const parsed = orders.map((o, idx) => {
+    const inv = String(o?.invoiceNumber || o?.invoice_number || "").trim();
+    const branch = String(o?.branchCode || o?.branch_code || "CGR-TPT").trim();
+    const dateMatch = inv.match(/-(\d{8})-#/) || String(o?.createdAt || "").slice(0, 10).match(/(\d{4})-(\d{2})-(\d{2})/);
+    const compactDate = dateMatch
+      ? (dateMatch.length === 2 ? dateMatch[1] : `${dateMatch[1]}${dateMatch[2]}${dateMatch[3]}`)
+      : "";
+    const hashMatch = inv.match(/#(\d+)/);
+    const seqNum = hashMatch && hashMatch[1] ? parseInt(hashMatch[1], 10) : null;
+    const createdTs = Date.parse(String(o?.createdAt || "")) || 0;
+    return { o, idx, inv, branch, compactDate, seqNum, createdTs };
+  });
+
+  const usedByDay = new Map<string, Set<number>>();
+  const getUsedSet = (key: string) => {
+    let set = usedByDay.get(key);
+    if (!set) {
+      set = new Set<number>();
+      usedByDay.set(key, set);
+    }
+    return set;
+  };
+
+  const sortedIndices = parsed
+    .map((_, i) => i)
+    .sort((a, b) => (parsed[a].createdTs - parsed[b].createdTs) || (parsed[a].idx - parsed[b].idx));
+
+  for (const i of sortedIndices) {
+    const item = parsed[i];
+    if (!item.branch || !item.compactDate || !item.seqNum || item.seqNum <= 0) continue;
+    const dayKey = `${item.branch}__${item.compactDate}`;
+    const used = getUsedSet(dayKey);
+    if (!used.has(item.seqNum)) {
+      used.add(item.seqNum);
+      item.o = { ...item.o, assignedSeq: item.seqNum };
+    } else {
+      item.o = { ...item.o, assignedSeq: null };
+    }
+  }
+
+  for (const i of sortedIndices) {
+    const item = parsed[i];
+    if (!item.branch || !item.compactDate) continue;
+    if (item.o.assignedSeq && item.o.assignedSeq > 0) continue;
+    const dayKey = `${item.branch}__${item.compactDate}`;
+    const used = getUsedSet(dayKey);
+    let nextSeq = 1;
+    while (used.has(nextSeq)) nextSeq += 1;
+    used.add(nextSeq);
+    const padded = String(nextSeq).padStart(3, "0");
+    const nextInvoice = `${item.branch}-${item.compactDate}-#${nextSeq} (${padded})`;
+    item.o = {
+      ...item.o,
+      invoiceNumber: nextInvoice,
+      assignedSeq: nextSeq,
+    };
+  }
+
+  return parsed.map((entry) => {
+    const { assignedSeq: _drop, ...cleanOrder } = entry.o || {};
+    return cleanOrder;
+  });
+}
+
+async function handleOrderSaved(record: OrderRecord) {
+    const seededStore: StoreSnapshot = { ...store, orders: normalizeDailyOrderSequences([...store.orders, record]) };
+    const seededRecord =
+      seededStore.orders.find((o) => o.syncUuid && o.syncUuid === record.syncUuid) || record;
+    saveLocalSnapshot(seededStore);
+    setStore(seededStore);
+    setReceiptOrder(seededRecord);
+
+    if (isStaticGitHubPagesWithoutServer() && getCloudSyncUrl() && (typeof navigator === "undefined" || navigator.onLine !== false)) {
+      try {
+        const remote = await pullCloudSnapshot();
+        if (remote && typeof remote === "object") {
+          const reconciled = mergeRemoteIntoLocal(seededStore, remote) as StoreSnapshot;
+          const finalRecord =
+            reconciled.orders.find((o) => o.syncUuid && o.syncUuid === record.syncUuid) || seededRecord;
+          saveLocalSnapshot(reconciled);
+          setStore(reconciled);
+          setReceiptOrder(finalRecord);
+          await pushCloudSnapshot(reconciled, false);
+          setBanner(`Saved ${finalRecord.invoiceNumber} (₹${Number(finalRecord.grandTotal || 0).toFixed(2)})`);
+          return;
+        }
+      } catch {}
+    }
 
     try {
       if (isStaticGitHubPagesWithoutServer()) return;
