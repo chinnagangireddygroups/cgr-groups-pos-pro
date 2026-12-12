@@ -157,6 +157,16 @@ export function MenuManager({ items, branches = [], branchCode, onSaveItems }: P
     onSaveItems(next);
   }
 
+  function assignAllToBranch(targetCode: string) {
+    if (!targetCode) return;
+    const next = items.map((item) => {
+      const existing = Array.isArray(item?.branchCodes) ? item.branchCodes : [];
+      if (existing.includes(targetCode)) return item;
+      return { ...item, branchCodes: [...existing, targetCode] };
+    });
+    onSaveItems(next);
+  }
+
   function removeDish(id: string) {
     if (editingId === id) cancelEdit();
     onSaveItems(items.filter((i) => i.id !== id));
@@ -270,6 +280,42 @@ export function MenuManager({ items, branches = [], branchCode, onSaveItems }: P
       </form>
 
       <div className="pos-card" style={{ padding: 18 }}>
+        {(() => {
+          const targetBranch = branchCode || (viewBranch !== "ALL" ? viewBranch : "");
+          if (!targetBranch) return null;
+          const missingCount = items.filter(
+            (i) => !Array.isArray(i?.branchCodes) || !i.branchCodes.includes(targetBranch)
+          ).length;
+          if (missingCount === 0) return null;
+          return (
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                gap: 10,
+                flexWrap: "wrap",
+                marginBottom: 12,
+                padding: "10px 12px",
+                borderRadius: 10,
+                background: "#fff7ed",
+                border: "1px solid #fed7aa"
+              }}
+            >
+              <span style={{ fontSize: 12.5, color: "#9a3412", fontWeight: 600 }}>
+                {missingCount} catalog dish(es) not assigned to {targetBranch} yet.
+              </span>
+              <button
+                type="button"
+                onClick={() => assignAllToBranch(targetBranch)}
+                className="pos-btn pos-btn-accent"
+                style={{ padding: "5px 11px", fontSize: 12 }}
+              >
+                Assign All {items.length} Dishes to {targetBranch}
+              </button>
+            </div>
+          );
+        })()}
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 12 }}>
           <h3 style={{ margin: 0, fontWeight: 800 }}>
             {branchCode
