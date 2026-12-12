@@ -144,13 +144,36 @@ export function ManagerDashboard({
   }
 
   const dayTallySummary = useMemo(() => {
-    const dayOrders = branchOrders.filter((o) => (o.createdAt || "").startsWith(tallyDate));
-    const dayExpenses = branchExpenses.filter((e) => (e.createdAt || "").startsWith(tallyDate));
-    const grossSales = dayOrders.reduce((s, o) => s + o.grandTotal, 0);
-    const cashSales = dayOrders.reduce((s, o) => s + (o.paymentSplit?.cash || (o.paymentMode === "CASH" ? o.grandTotal : 0)), 0);
-    const upiSales = dayOrders.reduce((s, o) => s + (o.paymentSplit?.upi || (o.paymentMode === "UPI" ? o.grandTotal : 0)), 0);
-    const cardSales = dayOrders.reduce((s, o) => s + (o.paymentSplit?.card || (o.paymentMode === "CARD" ? o.grandTotal : 0)), 0);
-    const expensesTotal = dayExpenses.reduce((s, e) => s + e.amount, 0);
+    const dayOrders = branchOrders.filter((o) => (o?.createdAt || "").startsWith(tallyDate));
+    const dayExpenses = branchExpenses.filter((e) => (e?.createdAt || "").startsWith(tallyDate));
+    const grossSales = dayOrders.reduce((s, o) => s + safeNum(o?.grandTotal ?? (o as any)?.grand_total, 0), 0);
+
+    let cashSales = 0;
+    let upiSales = 0;
+    let cardSales = 0;
+    let splitSales = 0;
+
+    for (const o of dayOrders) {
+      const gt = safeNum(o?.grandTotal ?? (o as any)?.grand_total, 0);
+      const mode = String(o?.paymentMode || (o as any)?.payment_mode || "CASH").toUpperCase();
+      const split = (o as any)?.paymentSplit;
+      if (mode === "SPLIT" && split && typeof split === "object") {
+        cashSales += safeNum(split.cash, 0);
+        upiSales += safeNum(split.upi, 0);
+        cardSales += safeNum(split.card, 0);
+        splitSales += gt;
+      } else if (mode === "UPI") {
+        upiSales += gt;
+      } else if (mode === "CARD") {
+        cardSales += gt;
+      } else if (mode === "SPLIT") {
+        splitSales += gt;
+      } else {
+        cashSales += gt;
+      }
+    }
+
+    const expensesTotal = dayExpenses.reduce((s, e) => s + safeNum(e?.amount, 0), 0);
     const netCashExpected = Number((cashSales - expensesTotal).toFixed(2));
     return {
       totalBills: dayOrders.length,
@@ -158,6 +181,7 @@ export function ManagerDashboard({
       cashSales: Number(cashSales.toFixed(2)),
       upiSales: Number(upiSales.toFixed(2)),
       cardSales: Number(cardSales.toFixed(2)),
+      splitSales: Number(splitSales.toFixed(2)),
       expensesTotal: Number(expensesTotal.toFixed(2)),
       netCashExpected
     };

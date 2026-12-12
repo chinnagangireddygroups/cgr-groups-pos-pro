@@ -147,6 +147,16 @@ export function MenuManager({ items, branches = [], branchCode, onSaveItems }: P
     setEditingId(null);
   }
 
+  function shareAllItemsToBranch() {
+    if (!branchCode) return;
+    const next = items.map((item) => {
+      const existing = Array.isArray(item?.branchCodes) ? item.branchCodes : [];
+      if (existing.includes(branchCode)) return item;
+      return { ...item, branchCodes: [...existing, branchCode] };
+    });
+    onSaveItems(next);
+  }
+
   function removeDish(id: string) {
     if (editingId === id) cancelEdit();
     onSaveItems(items.filter((i) => i.id !== id));
