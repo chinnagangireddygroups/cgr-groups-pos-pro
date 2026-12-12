@@ -57,7 +57,7 @@ export function MenuGrid({ items, branchCode, onAdd }: Props) {
   const [query, setQuery] = useState("");
 
   const branchItems = useMemo(
-    () => items.filter((i) => !i.branchCodes?.length || i.branchCodes.includes(branchCode)),
+    () => items.filter((i) => Array.isArray(i?.branchCodes) && i.branchCodes.includes(branchCode)),
     [items, branchCode]
   );
 
