@@ -42,7 +42,7 @@ export function BillSummary({
   onClearCart,
   onOpenPayment
 }: Props) {
-  const roundedTotal = Math.round(Number(grandTotal) || 0);
+  const roundedTotal = Math.ceil(Number(grandTotal) || 0);
   const roundOff = Number((roundedTotal - (Number(grandTotal) || 0)).toFixed(2));
   return (
     <aside className="pos-card" style={{ padding: 18, position: "sticky", top: 76 }}>

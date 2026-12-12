@@ -178,7 +178,7 @@ export function CashierView({
       const compactDay = now.toISOString().slice(0, 10).replace(/-/g, "");
       const orderNo = getNextDailyOrderNo(now.toISOString(), cashierCode);
       const seq = String(orderNo).padStart(3, "0");
-      const finalTotal = typeof settledTotal === "number" ? settledTotal : Math.round(totals.grandTotal);
+      const finalTotal = typeof settledTotal === "number" ? settledTotal : Math.ceil(totals.grandTotal);
       const roundOff = Number((finalTotal - totals.grandTotal).toFixed(2));
       const record: OrderRecord = {
         syncUuid:

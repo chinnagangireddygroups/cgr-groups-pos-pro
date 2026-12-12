@@ -36,12 +36,12 @@ export function PaymentModal({
   const [upi, setUpi] = useState("0");
   const [card, setCard] = useState("0");
 
-  const roundedTotal = Math.round(Number(grandTotal) || 0);
+  const roundedTotal = Math.ceil(Number(grandTotal) || 0);
   const roundOff = Number((roundedTotal - (Number(grandTotal) || 0)).toFixed(2));
 
   useEffect(() => {
     if (!open) return;
-    const rTotal = Math.round(Number(grandTotal) || 0);
+    const rTotal = Math.ceil(Number(grandTotal) || 0);
     setMode("UPI");
     setConfirmPr(false);
     setApproverPin("");
