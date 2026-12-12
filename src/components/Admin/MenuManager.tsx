@@ -153,9 +153,9 @@ export function MenuManager({ items, branches = [], branchCode, onSaveItems }: P
   }
 
   const displayedItems = useMemo(() => {
-    if (branchCode) return items.filter((i) => i.branchCodes.includes(branchCode));
+    if (branchCode) return items.filter((i) => Array.isArray(i?.branchCodes) && i.branchCodes.includes(branchCode));
     if (viewBranch === "ALL") return items;
-    return items.filter((i) => i.branchCodes.includes(viewBranch));
+    return items.filter((i) => Array.isArray(i?.branchCodes) && i.branchCodes.includes(viewBranch));
   }, [items, branchCode, viewBranch]);
 
   return (

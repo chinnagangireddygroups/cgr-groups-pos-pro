@@ -69,7 +69,7 @@ export function MenuGrid({ items, branchCode, onAdd }: Props) {
   const filtered = useMemo(() => {
     return branchItems.filter((item) => {
       const matchCat = category === "ALL" || item.category === category;
-      const matchQ = !query.trim() || item.name.toLowerCase().includes(query.trim().toLowerCase());
+      const matchQ = !query.trim() || String(item?.name || "").toLowerCase().includes(query.trim().toLowerCase());
       return matchCat && matchQ;
     });
   }, [branchItems, category, query]);
