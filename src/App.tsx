@@ -809,10 +809,7 @@ async function handleOrderSaved(record: OrderRecord) {
         store={store}
         onSuccess={(user, chosenBranch) => {
           setActiveUser(user);
-          const resolvedBranch =
-            user.role === "CASHIER" || user.role === "MANAGER"
-              ? user.branchCode || store.branches[0]?.code || "CGR-TPT"
-              : chosenBranch || store.branches[0]?.code || "CGR-TPT";
+          const resolvedBranch = chosenBranch || user.branchCode || store.branches[0]?.code || "CGR-TPT";
           setActiveBranch(resolvedBranch);
           setMode(user.role === "ADMIN" ? "ADMIN" : "POS");
         }}

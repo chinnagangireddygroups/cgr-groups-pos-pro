@@ -38,10 +38,7 @@ export function LoginScreen({ store, brand, branches, staff, onSuccess, onLogin 
 
     const branchMatch = roleUsers.find((s) => s.branchCode === branchCode) || roleUsers[0];
     setSelectedStaffId(branchMatch?.id || "");
-    if (role === "CASHIER" && branchMatch?.branchCode) {
-      setBranchCode(branchMatch.branchCode);
-    }
-    setPin("");
+setPin("");
     setError("");
   }, [role, branchCode]);
 
