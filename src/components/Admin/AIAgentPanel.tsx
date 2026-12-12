@@ -15,14 +15,7 @@ interface DiagnosticFinding {
 
 function buildDiagnostics(s: StoreSnapshot, isOnline: boolean, queueLen: number): DiagnosticFinding[] {
   const list: DiagnosticFinding[] = [];
-
-  list.push({
-    severity: isOnline ? "OK" : "WARN",
-    area: "Local Backend (/api/health)",
-    detail: isOnline ? "Server responding on port 4000." : "Backend offline; orders buffered locally."
-  });
-
-  list.push({
+list.push({
     severity: queueLen === 0 ? "OK" : "WARN",
     area: "Offline Sync Queue",
     detail: queueLen === 0 ? "No pending bills in queue." : `${queueLen} bill(s) waiting to sync.`

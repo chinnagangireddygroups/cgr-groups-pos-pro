@@ -387,6 +387,7 @@ export function App() {
           }
           return;
         }
+        if (isStaticGitHubPagesWithoutServer()) return;
         const res = await fetch(apiUrl("/api/health"), { signal: AbortSignal.timeout(2000) });
         if (!res.ok) throw new Error("offline");
         if (!active) return;
