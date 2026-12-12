@@ -88,10 +88,7 @@ setPin("");
       return;
     }
 
-    const finalBranch =
-      user.role === "CASHIER"
-        ? user.branchCode || branchCode
-        : branchCode || user.branchCode;
+    const finalBranch = branchCode || user.branchCode;
 
     if (onSuccess) onSuccess(user, finalBranch);
     if (onLogin) onLogin(user, finalBranch);
