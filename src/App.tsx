@@ -142,12 +142,19 @@ function mergeRemoteIntoLocal(prev: any, remote: any): any {
     addOrder(o);
   }
 
-  const nextMenuRaw =
-    Array.isArray(remote?.menuItems)
-      ? remote.menuItems
-      : Array.isArray(prev?.menuItems)
-      ? prev.menuItems
-      : [];
+    const menuMap = new Map<string, any>();
+  for (const m of Array.isArray(prev?.menuItems) ? prev.menuItems : []) {
+    const key = String(m?.id || m?.sku || "").trim();
+    if (key) menuMap.set(key, m);
+  }
+  for (const m of Array.isArray(remote?.menuItems) ? remote.menuItems : []) {
+    const key = String(m?.id || m?.sku || "").trim();
+    if (!key) continue;
+    if (!menuMap.has(key)) {
+      menuMap.set(key, m);
+    }
+  }
+  const nextMenuRaw = Array.from(menuMap.values());
 
   return {
     ...prev,
