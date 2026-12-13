@@ -108,6 +108,25 @@ function recordDeletedOrderKeys(order: any): Set<string> {
   return set;
 }
 
+const DELETED_MENU_IDS_KEY = "cgr_pos_deleted_menu_ids_v1";
+
+function loadDeletedMenuIds(): Set<string> {
+  try {
+    const raw = window.localStorage.getItem(DELETED_MENU_IDS_KEY);
+    if (!raw) return new Set<string>();
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return new Set<string>();
+    return new Set<string>(parsed.map((x) => String(x || "").trim()).filter(Boolean));
+  } catch {
+    return new Set<string>();
+  }
+}
+
+function saveDeletedMenuIds(ids: Set<string>): void {
+  try {
+    window.localStorage.setItem(DELETED_MENU_IDS_KEY, JSON.stringify(Array.from(ids)));
+  } catch {}
+}
 function isOrderDeleted(order: any, deletedSet: Set<string>): boolean {
   if (!order || deletedSet.size === 0) return false;
   return getOrderKeys(order).some((k) => deletedSet.has(k));
@@ -147,9 +166,15 @@ function mergeRemoteIntoLocal(prev: any, remote: any): any {
     const key = String(m?.id || m?.sku || "").trim();
     if (key) menuMap.set(key, m);
   }
+    const deletedMenuIds = loadDeletedMenuIds();
+  for (const key of Array.from(menuMap.keys())) {
+    if (deletedMenuIds.has(key)) {
+      menuMap.delete(key);
+    }
+  }
   for (const m of Array.isArray(remote?.menuItems) ? remote.menuItems : []) {
     const key = String(m?.id || m?.sku || "").trim();
-    if (!key) continue;
+    if (!key || deletedMenuIds.has(key)) continue;
     if (!menuMap.has(key)) {
       menuMap.set(key, m);
     }

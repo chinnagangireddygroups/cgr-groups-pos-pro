@@ -169,6 +169,15 @@ export function MenuManager({ items, branches = [], branchCode, onSaveItems }: P
 
   function removeDish(id: string) {
     if (editingId === id) cancelEdit();
+    try {
+      const storageKey = "cgr_pos_deleted_menu_ids_v1";
+      const existingRaw = window.localStorage.getItem(storageKey);
+      const existingList = existingRaw ? JSON.parse(existingRaw) : [];
+      const nextSet = new Set<string>(Array.isArray(existingList) ? existingList.map((x) => String(x || "").trim()).filter(Boolean) : []);
+      const cleanId = String(id || "").trim();
+      if (cleanId) nextSet.add(cleanId);
+      window.localStorage.setItem(storageKey, JSON.stringify(Array.from(nextSet)));
+    } catch {}
     onSaveItems(items.filter((i) => i.id !== id));
   }
 
