@@ -186,7 +186,22 @@ function mergeRemoteIntoLocal(prev: any, remote: any): any {
     ...(remote.brandName ? { brandName: remote.brandName } : {}),
     ...(remote.adminPin ? { adminPin: String(remote.adminPin) } : {}),
     menuItems: normalizeMenuPrices(nextMenuRaw),
-    branches: Array.isArray(remote.branches) && remote.branches.length > 0 ? remote.branches : prev.branches,
+    branches: (() => {
+      const branchMap = new Map<string, any>();
+      for (const b of Array.isArray(prev?.branches) ? prev.branches : []) {
+        const code = String(b?.code || "").trim().toUpperCase();
+        if (code) branchMap.set(code, b);
+      }
+      for (const b of Array.isArray(remote?.branches) ? remote.branches : []) {
+        const code = String(b?.code || "").trim().toUpperCase();
+        if (!code) continue;
+        if (!branchMap.has(code)) {
+          branchMap.set(code, b);
+        }
+      }
+      const mergedBranches = Array.from(branchMap.values());
+      return mergedBranches.length > 0 ? mergedBranches : prev.branches;
+    })(),
     staff: Array.isArray(remote.staff) && remote.staff.length > 0 ? remote.staff : prev.staff,
     orders: Array.from(orderMap.values()),
     expenses: Array.isArray(remote.expenses) ? remote.expenses : prev.expenses,
