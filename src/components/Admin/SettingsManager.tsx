@@ -92,6 +92,15 @@ export function SettingsManager({ store, onSaveSettings, onSaveStaff }: Props) {
 
   function removeOperator(id: string) {
     if (editingId === id) cancelEdit();
+    try {
+      const k = "cgr_pos_deleted_staff_ids_v1";
+      const raw = window.localStorage.getItem(k);
+      const arr = raw ? JSON.parse(raw) : [];
+      const set = new Set<string>(Array.isArray(arr) ? arr.map((x) => String(x || "").trim()).filter(Boolean) : []);
+      const clean = String(id || "").trim();
+      if (clean) set.add(clean);
+      window.localStorage.setItem(k, JSON.stringify(Array.from(set)));
+    } catch {}
     onSaveStaff(store.staff.filter((s) => s.id !== id));
   }
 
