@@ -248,6 +248,9 @@ function mergeRemoteIntoLocal(prev: any, remote: any): any {
             for (const code of Array.from(branchMap.keys())) {
         if (deletedBranchCodes.has(code)) branchMap.delete(code);
       }
+            for (const code of Array.from(branchMap.keys())) {
+        if (deletedBranchCodes.has(code)) branchMap.delete(code);
+      }
       for (const b of Array.isArray(remote?.branches) ? remote.branches : []) {
         const code = String(b?.code || "").trim().toUpperCase();
         if (!code || deletedBranchCodes.has(code)) continue;
@@ -263,6 +266,9 @@ function mergeRemoteIntoLocal(prev: any, remote: any): any {
       for (const s of Array.isArray(prev?.staff) ? prev.staff : []) {
         const key = String(s?.id || "").trim();
         if (key) staffMap.set(key, s);
+      }
+            for (const key of Array.from(staffMap.keys())) {
+        if (deletedStaffIds.has(key)) staffMap.delete(key);
       }
             for (const key of Array.from(staffMap.keys())) {
         if (deletedStaffIds.has(key)) staffMap.delete(key);
