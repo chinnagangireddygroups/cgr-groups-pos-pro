@@ -108,6 +108,42 @@ function recordDeletedOrderKeys(order: any): Set<string> {
   return set;
 }
 
+const DELETED_STAFF_IDS_KEY = "cgr_pos_deleted_staff_ids_v1";
+const DELETED_BRANCH_CODES_KEY = "cgr_pos_deleted_branch_codes_v1";
+
+function loadDeletedIdSet(key: string): Set<string> {
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (!raw) return new Set<string>();
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return new Set<string>();
+    return new Set<string>(parsed.map((x) => String(x || "").trim()).filter(Boolean));
+  } catch {
+    return new Set<string>();
+  }
+}
+
+function saveDeletedIdSet(key: string, ids: Set<string>): void {
+  try {
+    window.localStorage.setItem(key, JSON.stringify(Array.from(ids)));
+  } catch {}
+}
+
+function recordDeletedStaffId(id: string): Set<string> {
+  const set = loadDeletedIdSet(DELETED_STAFF_IDS_KEY);
+  const clean = String(id || "").trim();
+  if (clean) set.add(clean);
+  saveDeletedIdSet(DELETED_STAFF_IDS_KEY, set);
+  return set;
+}
+
+function recordDeletedBranchCode(code: string): Set<string> {
+  const set = loadDeletedIdSet(DELETED_BRANCH_CODES_KEY);
+  const clean = String(code || "").trim().toUpperCase();
+  if (clean) set.add(clean);
+  saveDeletedIdSet(DELETED_BRANCH_CODES_KEY, set);
+  return set;
+}
 const DELETED_MENU_IDS_KEY = "cgr_pos_deleted_menu_ids_v1";
 
 function loadDeletedMenuIds(): Set<string> {
@@ -135,6 +171,23 @@ function isOrderDeleted(order: any, deletedSet: Set<string>): boolean {
 function mergeRemoteIntoLocal(prev: any, remote: any): any {
   if (!remote || typeof remote !== "object") return prev;
   const deletedKeys = loadDeletedOrderKeys();
+  const deletedStaffIds = loadDeletedIdSet(DELETED_STAFF_IDS_KEY);
+  if (Array.isArray(remote?.deletedStaffIds)) {
+    for (const sid of remote.deletedStaffIds) {
+      const cleaned = String(sid || "").trim();
+      if (cleaned) deletedStaffIds.add(cleaned);
+    }
+    saveDeletedIdSet(DELETED_STAFF_IDS_KEY, deletedStaffIds);
+  }
+
+  const deletedBranchCodes = loadDeletedIdSet(DELETED_BRANCH_CODES_KEY);
+  if (Array.isArray(remote?.deletedBranchCodes)) {
+    for (const bc of remote.deletedBranchCodes) {
+      const cleaned = String(bc || "").trim().toUpperCase();
+      if (cleaned) deletedBranchCodes.add(cleaned);
+    }
+    saveDeletedIdSet(DELETED_BRANCH_CODES_KEY, deletedBranchCodes);
+  }
   if (Array.isArray(remote?.deletedOrderKeys)) {
     for (const rk of remote.deletedOrderKeys) {
       const cleaned = String(rk || "").trim();
@@ -192,9 +245,12 @@ function mergeRemoteIntoLocal(prev: any, remote: any): any {
         const code = String(b?.code || "").trim().toUpperCase();
         if (code) branchMap.set(code, b);
       }
+            for (const code of Array.from(branchMap.keys())) {
+        if (deletedBranchCodes.has(code)) branchMap.delete(code);
+      }
       for (const b of Array.isArray(remote?.branches) ? remote.branches : []) {
         const code = String(b?.code || "").trim().toUpperCase();
-        if (!code) continue;
+        if (!code || deletedBranchCodes.has(code)) continue;
         if (!branchMap.has(code)) {
           branchMap.set(code, b);
         }
@@ -208,9 +264,12 @@ function mergeRemoteIntoLocal(prev: any, remote: any): any {
         const key = String(s?.id || "").trim();
         if (key) staffMap.set(key, s);
       }
+            for (const key of Array.from(staffMap.keys())) {
+        if (deletedStaffIds.has(key)) staffMap.delete(key);
+      }
       for (const s of Array.isArray(remote?.staff) ? remote.staff : []) {
         const key = String(s?.id || "").trim();
-        if (!key) continue;
+        if (!key || deletedStaffIds.has(key)) continue;
         if (!staffMap.has(key)) {
           staffMap.set(key, s);
         }
