@@ -21,7 +21,7 @@ export function MenuManager({ items, branches = [], branchCode, onSaveItems }: P
   const [isVeg, setIsVeg] = useState(true);
   const [imageDataUrl, setImageDataUrl] = useState<string | undefined>(undefined);
   const [selectedBranches, setSelectedBranches] = useState<string[]>(
-    branchCode ? [branchCode] : allBranchCodes
+    branchCode ? [branchCode] : viewBranch && viewBranch !== "ALL" ? [viewBranch] : allBranchCodes
   );
 
   const [editingId, setEditingId] = useState<string | null>(null);
