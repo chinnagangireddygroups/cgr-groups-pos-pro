@@ -202,7 +202,22 @@ function mergeRemoteIntoLocal(prev: any, remote: any): any {
       const mergedBranches = Array.from(branchMap.values());
       return mergedBranches.length > 0 ? mergedBranches : prev.branches;
     })(),
-    staff: Array.isArray(remote.staff) && remote.staff.length > 0 ? remote.staff : prev.staff,
+    staff: (() => {
+      const staffMap = new Map<string, any>();
+      for (const s of Array.isArray(prev?.staff) ? prev.staff : []) {
+        const key = String(s?.id || "").trim();
+        if (key) staffMap.set(key, s);
+      }
+      for (const s of Array.isArray(remote?.staff) ? remote.staff : []) {
+        const key = String(s?.id || "").trim();
+        if (!key) continue;
+        if (!staffMap.has(key)) {
+          staffMap.set(key, s);
+        }
+      }
+      const mergedStaff = Array.from(staffMap.values());
+      return mergedStaff.length > 0 ? mergedStaff : prev.staff;
+    })(),
     orders: Array.from(orderMap.values()),
     expenses: Array.isArray(remote.expenses) ? remote.expenses : prev.expenses,
     tallies: Array.isArray(remote.tallies) ? remote.tallies : prev.tallies,
