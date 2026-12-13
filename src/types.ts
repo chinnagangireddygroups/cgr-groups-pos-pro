@@ -5,6 +5,8 @@ export interface BranchInfo {
   name: string;
   city: string;
   assignedManagerId?: string;
+  cgstRate?: number;
+  sgstRate?: number;
 }
 
 export interface StaffUser {

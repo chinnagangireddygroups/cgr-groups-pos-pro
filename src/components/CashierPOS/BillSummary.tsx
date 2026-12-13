@@ -12,6 +12,8 @@ interface Props {
   deliveryCharge: number;
   cgst: number;
   sgst: number;
+  cgstRate?: number;
+  sgstRate?: number;
   grandTotal: number;
   onOrderType: (t: OrderRecord["orderType"]) => void;
   onTableOrToken: (v: string) => void;
@@ -33,6 +35,8 @@ export function BillSummary({
   deliveryCharge,
   cgst,
   sgst,
+  cgstRate = 2.5,
+  sgstRate = 2.5,
   grandTotal,
   onOrderType,
   onTableOrToken,
@@ -191,11 +195,11 @@ export function BillSummary({
           </div>
         )}
         <div style={{ display: "flex", justifyContent: "space-between", color: "#71717a", fontSize: 12 }}>
-          <span>CGST</span>
+          <span>CGST ({cgstRate}%)</span>
           <span className="font-mono-num">₹{cgst.toFixed(2)}</span>
         </div>
         <div style={{ display: "flex", justifyContent: "space-between", color: "#71717a", fontSize: 12 }}>
-          <span>SGST</span>
+          <span>SGST ({sgstRate}%)</span>
           <span className="font-mono-num">₹{sgst.toFixed(2)}</span>
         </div>
         <div style={{ display: "flex", justifyContent: "space-between", color: "#52525b", fontSize: 12.5 }}>

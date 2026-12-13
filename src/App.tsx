@@ -848,9 +848,52 @@ async function handleOrderSaved(record: OrderRecord) {
   }
 
   function handleAddBranch(branch: BranchInfo) {
-    const updated = { ...store, branches: [...store.branches, branch] };
-    setActiveBranch(branch.code);
-    updateAndSync(updated, `Created branch ${branch.code}.`);
+    const normalizedBranch: BranchInfo = {
+      ...branch,
+      cgstRate: branch.cgstRate ?? 2.5,
+      sgstRate: branch.sgstRate ?? 2.5
+    };
+    const updated = { ...store, branches: [...store.branches, normalizedBranch] };
+    setActiveBranch(normalizedBranch.code);
+    updateAndSync(updated, `Created branch ${normalizedBranch.code}.`);
+  }
+
+  function handleEditBranch(branch: BranchInfo) {
+    const cleanCode = String(branch.code || "").trim().toUpperCase();
+    const updatedBranches = store.branches.map((b) =>
+      String(b.code || "").trim().toUpperCase() === cleanCode
+        ? {
+            ...b,
+            name: branch.name,
+            city: branch.city,
+            cgstRate: branch.cgstRate ?? b.cgstRate ?? 2.5,
+            sgstRate: branch.sgstRate ?? b.sgstRate ?? 2.5
+          }
+        : b
+    );
+    updateAndSync(
+      { ...store, branches: updatedBranches },
+      `Updated branch ${cleanCode} (CGST ${branch.cgstRate ?? 2.5}%, SGST ${branch.sgstRate ?? 2.5}%).`
+    );
+  }
+
+  function handleDeleteBranch(branchCode: string) {
+    const cleanCode = String(branchCode || "").trim().toUpperCase();
+    if (!cleanCode) return;
+    try {
+      const k = "cgr_pos_deleted_branch_codes_v1";
+      const raw = window.localStorage.getItem(k);
+      const arr = raw ? JSON.parse(raw) : [];
+      const set = new Set<string>(Array.isArray(arr) ? arr.map((x) => String(x || "").trim().toUpperCase()).filter(Boolean) : []);
+      set.add(cleanCode);
+      window.localStorage.setItem(k, JSON.stringify(Array.from(set)));
+    } catch {}
+    const remaining = store.branches.filter((b) => String(b.code || "").trim().toUpperCase() !== cleanCode);
+    const nextBranches = remaining.length > 0 ? remaining : store.branches;
+    if (activeBranch.toUpperCase() === cleanCode && nextBranches[0]) {
+      setActiveBranch(nextBranches[0].code);
+    }
+    updateAndSync({ ...store, branches: nextBranches }, `Deleted branch ${cleanCode}.`);
   }
 
   function handleAddManager(manager: StaffUser) {
@@ -973,6 +1016,7 @@ async function handleOrderSaved(record: OrderRecord) {
         <CashierView
           menuItems={store.menuItems}
           branchCode={activeBranch}
+          branchInfo={store.branches.find((b) => b.code === activeBranch)}
           cashierName={activeUser.name}
           existingOrders={store.orders}
           staff={store.staff}
@@ -1006,6 +1050,8 @@ async function handleOrderSaved(record: OrderRecord) {
             setBanner(`Switched active outlet to ${code}.`);
           }}
           onAddBranch={handleAddBranch}
+          onEditBranch={handleEditBranch}
+          onDeleteBranch={handleDeleteBranch}
           onAddManager={handleAddManager}
           onAssignManager={handleAssignManager}
           onSaveMenu={handleSaveMenu}

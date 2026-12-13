@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { CartLine, MenuItem, OrderRecord, PaymentSplit, StaffUser } from "../../types";
+import { BranchInfo, CartLine, MenuItem, OrderRecord, PaymentSplit, StaffUser } from "../../types";
 import { BillSummary } from "./BillSummary";
 import { MenuGrid } from "./MenuGrid";
 import { PaymentModal } from "./PaymentModal";
@@ -7,6 +7,7 @@ import { PaymentModal } from "./PaymentModal";
 interface Props {
   menuItems: MenuItem[];
   branchCode: string;
+  branchInfo?: BranchInfo;
   cashierName: string;
   existingOrders?: OrderRecord[];
   staff?: StaffUser[];
@@ -24,6 +25,7 @@ function getTakeawayDeliveryCharge(itemCount: number): number {
 export function CashierView({
   menuItems,
   branchCode,
+  branchInfo,
   cashierName,
   existingOrders = [],
   staff = [],
@@ -71,8 +73,11 @@ export function CashierView({
       const netLine = Math.max(0, lineBase - cleanDiscount * ratio);
       return sum + (netLine * (c.item.gstRate || 5)) / 100;
     }, 0);
-    const cgst = Number((taxTotal / 2).toFixed(2));
-    const sgst = Number((taxTotal / 2).toFixed(2));
+    const cgstPct = branchInfo?.cgstRate ?? 2.5;
+    const sgstPct = branchInfo?.sgstRate ?? 2.5;
+    const useBranchRates = branchInfo?.cgstRate !== undefined || branchInfo?.sgstRate !== undefined;
+    const cgst = Number((useBranchRates ? (taxable * cgstPct) / 100 : taxTotal / 2).toFixed(2));
+    const sgst = Number((useBranchRates ? (taxable * sgstPct) / 100 : taxTotal / 2).toFixed(2));
     const grandTotal = Number((taxable + deliveryCharge + cgst + sgst).toFixed(2));
     return {
       subtotal: Number(rawSubtotal.toFixed(2)),
@@ -82,7 +87,7 @@ export function CashierView({
       sgst,
       grandTotal
     };
-  }, [cart, discount, discountType, orderType]);
+  }, [cart, discount, discountType, orderType, branchInfo]);
 
   function getCashierCode(name: string): string {
     const raw = String(name || "").trim();
@@ -263,6 +268,8 @@ export function CashierView({
           deliveryCharge={totals.deliveryCharge}
           cgst={totals.cgst}
           sgst={totals.sgst}
+          cgstRate={branchInfo?.cgstRate ?? 2.5}
+          sgstRate={branchInfo?.sgstRate ?? 2.5}
           grandTotal={totals.grandTotal}
           onOrderType={setOrderType}
           onTableOrToken={setTableOrToken}

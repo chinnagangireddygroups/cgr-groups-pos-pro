@@ -15,6 +15,8 @@ interface Props {
   queuedCount: number;
   onSelectBranch: (code: string) => void;
   onAddBranch: (branch: BranchInfo) => void;
+  onEditBranch: (branch: BranchInfo) => void;
+  onDeleteBranch: (code: string) => void;
   onAddManager: (manager: StaffUser) => void;
   onAssignManager: (branchCode: string, managerId: string) => void;
   onSaveMenu: (next: MenuItem[]) => void;
@@ -34,6 +36,8 @@ export function AdminDashboard({ store,
   queuedCount,
   onSelectBranch,
   onAddBranch,
+  onEditBranch,
+  onDeleteBranch,
   onAddManager,
   onAssignManager,
   onSaveMenu,
@@ -86,6 +90,8 @@ export function AdminDashboard({ store,
           activeBranch={activeBranch}
           onSelectBranch={onSelectBranch}
           onAddBranch={onAddBranch}
+          onEditBranch={onEditBranch}
+          onDeleteBranch={onDeleteBranch}
           onAddManager={onAddManager}
           onAssignManager={onAssignManager}
         />

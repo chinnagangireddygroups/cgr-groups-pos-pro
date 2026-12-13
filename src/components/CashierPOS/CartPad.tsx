@@ -9,6 +9,8 @@ interface Props {
   subtotal: number;
   cgst: number;
   sgst: number;
+  cgstRate?: number;
+  sgstRate?: number;
   grandTotal: number;
   onOrderTypeChange: (v: OrderRecord["orderType"]) => void;
   onTableOrTokenChange: (v: string) => void;
@@ -26,6 +28,8 @@ export function CartPad({
   subtotal,
   cgst,
   sgst,
+  cgstRate = 2.5,
+  sgstRate = 2.5,
   grandTotal,
   onOrderTypeChange,
   onTableOrTokenChange,
@@ -127,11 +131,11 @@ export function CartPad({
           <span>₹{subtotal.toFixed(2)}</span>
         </div>
         <div style={{ display: "flex", justifyContent: "space-between", color: "#475569" }}>
-          <span>CGST (2.5%)</span>
+          <span>CGST ({cgstRate}%)</span>
           <span>₹{cgst.toFixed(2)}</span>
         </div>
         <div style={{ display: "flex", justifyContent: "space-between", color: "#475569" }}>
-          <span>SGST (2.5%)</span>
+          <span>SGST ({sgstRate}%)</span>
           <span>₹{sgst.toFixed(2)}</span>
         </div>
         <div
